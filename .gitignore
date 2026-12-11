@@ -7,4 +7,5 @@
 /.react-router/
 /build/
 
-/.funscript/
+/.funkscript/
+/.funkscript-cache/

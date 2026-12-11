@@ -16,7 +16,7 @@ export sortCountriesByDislikesDescending = sharedSortCountriesByDislikesDescendi
 export sortCountriesByDislikesAscending = sharedSortCountriesByDislikesAscending
 export sortCountriesByDislikes = sharedSortCountriesByDislikes
 
-export resolveTopDislikedOptions = (rawOptions: Object) => rawOptions or { order: "highest-first" }
+export resolveTopDislikedOptions = (rawOptions: Object) => rawOptions
 
 export readTopDislikedCountries = (options: Object) =>
   effect {

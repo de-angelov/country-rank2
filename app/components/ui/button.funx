@@ -1,3 +1,4 @@
+import { Option } from "effect"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "../../lib/utils.js"
@@ -28,7 +29,11 @@ export buttonVariants = cva(
   }
 )
 
-export Button = (props: HtmlProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: Boolean }) =>
-  match props.asChild
-    | true => <Slot data-slot="button" className={cn(buttonVariants({ variant: props.variant, size: props.size, className: props.className }))} {...props} />
-    | _ => <button data-slot="button" className={cn(buttonVariants({ variant: props.variant, size: props.size, className: props.className }))} {...props} />
+export Button = (props: HtmlProps<"button"> & VariantProps<typeof buttonVariants> & Partial<{ asChild: Boolean }>) =>
+  variant: VariantProps<typeof buttonVariants>["variant"] = Option.getOrElse(Option.fromNullishOr(props.variant), () => "default")
+  size: VariantProps<typeof buttonVariants>["size"] = Option.getOrElse(Option.fromNullishOr(props.size), () => "default")
+  className = Option.getOrElse(Option.fromNullishOr(props.className), () => "")
+  classes = cn(buttonVariants({ variant: variant, size: size, className: className }))
+  => match props.asChild
+    | true => <Slot data-slot="button" className={classes} {...props} />
+    | _ => <button data-slot="button" className={classes} {...props} />

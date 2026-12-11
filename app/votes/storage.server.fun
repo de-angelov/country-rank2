@@ -1,4 +1,5 @@
 import { Array, Effect, Number, Option, Record, Schema } from "effect"
+import { env as processEnvironment } from "node:process"
 import { createDefaultRedisClient, createRedisClientProvider, getRedisConfig, redisUrlEnvVar } from "../lib/redis.server.js"
 
 export schema VoteKind = "like" | "dislike"
@@ -13,20 +14,20 @@ export schema VoteTotalsByCountry = Map<String, VoteTotals>
 export schema RedisVoteStorageConfig = {
   url: String
 }
-export schema RedisVoteStorageError = Any
+export schema RedisVoteStorageError = Unknown
 export schema RedisVoteClient = {
   connect: () => Promise<Unknown>
-  hGet: (key: String, field: String) => Promise<String | Null>
+  hGet: (key: String, field: String) => Promise<Unknown>
   hGetAll: (key: String) => Promise<Record<String, String>>
   hIncrBy: (key: String, field: String, increment: Number) => Promise<Number>
 }
 export schema RedisVoteClientFactory = (config: RedisVoteStorageConfig) => RedisVoteClient
 export schema RedisVoteStorageOptions = {
-  env?: NodeJS.ProcessEnv
-  clientFactory?: RedisVoteClientFactory
+  env: NodeJS.ProcessEnv
+  clientFactory: RedisVoteClientFactory
 }
 
-export getRedisVoteStorageConfig = (env?: NodeJS.ProcessEnv) =>
+export getRedisVoteStorageConfig = (env: NodeJS.ProcessEnv = processEnvironment) =>
   getRedisConfig(env, "REDIS_URL must be set to read or write vote totals.")
 
 export validateCountryCode = (countryCode: String) =>
@@ -43,15 +44,16 @@ export voteTotalsKey = (voteKind: VoteKind) =>
 export createDefaultRedisVoteClient = (config: RedisVoteStorageConfig): RedisVoteClient =>
   createDefaultRedisClient(config)
 
-export createRedisVoteStorage = (options?: RedisVoteStorageOptions) =>
-  opts = match options
+export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {}) =>
+  opts = match Option.fromUndefinedOr(options)
     | Some(o) => o
     | None => {}
   clientFactory = match Option.fromNullishOr(opts.clientFactory)
     | Some(factory) => factory
     | None => createDefaultRedisVoteClient
+  resolvedEnv = Option.getOrElse(Option.fromNullishOr(opts.env), () => processEnvironment)
   getClient = createRedisClientProvider({
-    env: opts.env,
+    env: resolvedEnv,
     clientFactory,
     missingConfigMessage: redisUrlEnvVar + " must be set to read or write vote totals.",
     connectionFailureMessage: "Failed to connect to Redis vote storage."
@@ -73,11 +75,8 @@ export createRedisVoteStorage = (options?: RedisVoteStorageOptions) =>
     )
 
   parseVoteCount = (rawCount: Option<String>) =>
-    match rawCount
-      | Some(str) => match Number.parse(str)
-        | Some(n) => n
-        | None => 0
-      | None => 0
+    parsed = Option.map(rawCount, (str) => Option.getOrElse(Number.parse(str), () => 0))
+    => Option.getOrElse(parsed, () => 0)
 
   readCountryVoteTotals = (countryCode: String) =>
     effect {
@@ -87,8 +86,8 @@ export createRedisVoteStorage = (options?: RedisVoteStorageOptions) =>
       dislikes <- runRedis(() => client.hGet(voteTotalsKey("dislike"), normalized), "Failed to read country vote totals from Redis.")
       => {
         countryCode: normalized,
-        likes: parseVoteCount(Option.fromNullishOr(likes)),
-        dislikes: parseVoteCount(Option.fromNullishOr(dislikes))
+        likes: parseVoteCount(Schema.decodeUnknownOption(Schema.String)(likes)),
+        dislikes: parseVoteCount(Schema.decodeUnknownOption(Schema.String)(dislikes))
       }
     }
 
@@ -110,7 +109,7 @@ export createRedisVoteStorage = (options?: RedisVoteStorageOptions) =>
         likes: parseVoteCount(likes[code]),
         dislikes: parseVoteCount(dislikes[code])
       }])
-      => Map(entries)
+      => Schema.decodeUnknownSync(Schema.ReadonlyMap(Schema.String, VoteTotals))(Map(entries))
     }
 
   incrementCountryVoteTotal = (countryCode: String, voteKind: VoteKind) =>

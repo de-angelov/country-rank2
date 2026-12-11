@@ -9,14 +9,16 @@ export schema LoggerLike = {
   error: (context: { cause: Unknown }, message: String) => Void
 }
 
+export schema VoteTotalsReader = () => Effect<VoteTotalsByCountry, RedisVoteStorageError>
+
 export schema CountryVoteTotalsOptions = {
-  readTotals?: () => Effect<VoteTotalsByCountry, RedisVoteStorageError>
-  fixtures?: Array<Country>
-  logger?: LoggerLike | ApplicationLogger
+  readTotals: VoteTotalsReader
+  fixtures: Array<Country>
+  logger: LoggerLike | ApplicationLogger
 }
 
-export resolveOptions = (rawOptions?: CountryVoteTotalsOptions) =>
-  options = match rawOptions
+export resolveOptions = (rawOptions: Partial<CountryVoteTotalsOptions> = {}) =>
+  options = match Option.fromUndefinedOr(rawOptions)
     | Some(opts) => opts
     | None => {}
   readTotals = match Option.fromNullishOr(options.readTotals)
@@ -34,11 +36,8 @@ export resolveOptions = (rawOptions?: CountryVoteTotalsOptions) =>
     logger: activeLogger
   }
 
-export logRedisTotalsError = (err: Unknown, customLogger?: LoggerLike | ApplicationLogger) =>
-  activeLogger = match customLogger
-    | Some(l) => l
-    | None => logger
-  => activeLogger.error({ cause: err }, "Failed to read country vote totals from Redis; falling back to zero totals")
+export logRedisTotalsError = (err: Unknown, customLogger: LoggerLike | ApplicationLogger = logger) =>
+  => customLogger.error({ cause: err }, "Failed to read country vote totals from Redis; falling back to zero totals")
 
 export mergeCountriesWithVoteTotals = (countries: Array<Country>, totalsByCountry: VoteTotalsByCountry): Array<Country> =>
   countries |> Array.map((country) =>
@@ -53,7 +52,7 @@ export mergeCountriesWithVoteTotals = (countries: Array<Country>, totalsByCountr
 export createFallbackCountries = (countries: Array<Country>): Array<Country> =>
   countries |> Array.map((country) => { ...country, likes: 0, dislikes: 0 })
 
-export readCountriesWithVoteTotals = (options?: CountryVoteTotalsOptions) =>
+export readCountriesWithVoteTotals = (options: Partial<CountryVoteTotalsOptions> = {}) =>
   effect {
     resolved = resolveOptions(options)
     readTotalsFn = resolved.readTotals

@@ -1,7 +1,7 @@
 import * as ProgressPrimitive from "@radix-ui/react-progress"
 import { cn } from "../../lib/utils.js"
 
-export Progress = (props: HtmlProps<"div"> & { indicatorClassName?: String, value?: Number }) =>
+export Progress = (props: HtmlProps<"div"> & Partial<{ indicatorClassName: String, value: Number }>) =>
   value = match Option.fromNullishOr(props.value)
     | Some(v) => v
     | None => 0

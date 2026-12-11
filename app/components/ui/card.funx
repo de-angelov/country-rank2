@@ -1,7 +1,7 @@
 import { Slot } from "@radix-ui/react-slot"
 import { cn } from "../../lib/utils.js"
 
-export Card = (props: HtmlProps<"div"> & { asChild?: Boolean }) =>
+export Card = (props: HtmlProps<"div"> & Partial<{ asChild: Boolean }>) =>
   match props.asChild
     | true => <Slot data-slot="card" className={cn("flex flex-col gap-6 rounded-base border-2 border-border bg-background py-6 font-base text-foreground shadow-shadow", props.className)} {...props} />
     | _ => <div data-slot="card" className={cn("flex flex-col gap-6 rounded-base border-2 border-border bg-background py-6 font-base text-foreground shadow-shadow", props.className)} {...props} />

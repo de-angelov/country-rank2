@@ -4,14 +4,13 @@ import type { CountryVoteTotalsOptions } from "../../countries/redis-totals.serv
 import { readCountriesWithVoteTotals } from "../../countries/redis-totals.server.js"
 import { sortCountriesByLikes } from "./ranking.js"
 
-export schema ReadTopLikedCountriesOptions = CountryVoteTotalsOptions & {
-  order?: Unknown
-}
+export schema ReadTopLikedCountriesOptions = Partial<CountryVoteTotalsOptions & {
+  order: Unknown
+}>
 
 export readTopLikedCountries = (options: ReadTopLikedCountriesOptions) =>
   effect {
-    resolved = { readTotals: options.readTotals, fixtures: options.fixtures, logger: options.logger }
-    countries <- readCountriesWithVoteTotals(resolved)
+    countries <- readCountriesWithVoteTotals(options)
     sorted = sortCountriesByLikes(countries, options.order)
     => sorted
   }

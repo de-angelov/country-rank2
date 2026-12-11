@@ -2,7 +2,7 @@ import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vite";
-import { funscript } from "funscript/plugins/vite";
+import { funkscriptPlugin } from "funkscript/vite";
 
 export default defineConfig({
   esbuild: {
@@ -10,7 +10,7 @@ export default defineConfig({
     loader: "tsx",
   },
   plugins: [
-    funscript({ types: {} }),
+    funkscriptPlugin({ types: {} }),
     {
       name: "reject-server-modules-in-client",
       apply: "build",

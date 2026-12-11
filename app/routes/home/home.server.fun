@@ -9,19 +9,15 @@ export schema HomeLoaderResult = {
 export schema HomeLoaderOptions = CountryVoteTotalsOptions
 export schema HomeRouteData = HomeLoaderResult
 
-export readHomeCountries = (options?: CountryVoteTotalsOptions) =>
-  match options
-    | Some(opts) => readCountriesWithVoteTotals(opts)
-    | None => readCountriesWithVoteTotals()
+export readHomeCountries = (options: Partial<CountryVoteTotalsOptions> = {}) =>
+  readCountriesWithVoteTotals(options)
 
 export getHomeCountries = readHomeCountries
 export loadHomeCountries = readHomeCountries
 
-export loadHomeRouteData = (options?: CountryVoteTotalsOptions) =>
+export loadHomeRouteData = (options: Partial<CountryVoteTotalsOptions> = {}) =>
   result = effect {
-    countries <- match options
-      | Some(opts) => readHomeCountries(opts)
-      | None => readHomeCountries()
+    countries <- readHomeCountries(options)
     => { countries: countries }
   }
   => Effect.runPromise(result)

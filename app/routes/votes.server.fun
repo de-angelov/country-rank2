@@ -1,8 +1,8 @@
 import { Effect, Option, Schema } from "effect"
 import { Like, Dislike } from "../countries/country.js"
 import { countryFixtures } from "../countries/fixtures.js"
-import { incrementCountryVoteTotal } from "../votes/storage.server.js"
-import type { VoteTotals, RedisVoteStorageError, VoteKind } from "../votes/storage.server.js"
+import { VoteTotals, incrementCountryVoteTotal } from "../votes/storage.server.js"
+import type { VoteKind } from "../votes/storage.server.js"
 
 supportedCountryCodes = countryFixtures |> Array.map((country) => country.code |> String.toUpperCase)
 
@@ -22,20 +22,19 @@ normalizePayload = (payload: Object) =>
 
 export schema NormalizedVote = {
   voteType: VoteKind
-  voteKind: Any
+  voteKind: Unknown
 }
 
+tagToVote = (tag: String) =>
+  match tag
+    | "Like" => "like"
+    | "Dislike" => "dislike"
+    | _ => ""
+
 normalizeVote = (value: Unknown): Option<NormalizedVote> =>
-  stringValue = Schema.decodeUnknownOption(Schema.String)(value)
-  taggedValue = Schema.decodeUnknownOption(Schema.Struct({ _tag: Schema.String }))(value)
-  normalized = match stringValue
-    | Some(text) => text |> String.trim |> String.toLowerCase
-    | None => match taggedValue
-      | Some(tagged) => match tagged._tag
-        | "Like" => "like"
-        | "Dislike" => "dislike"
-        | _ => ""
-      | None => ""
+  textValue = Option.map(Schema.decodeUnknownOption(Schema.String)(value), (text) => text |> String.trim |> String.toLowerCase)
+  tagValue = Option.map(Schema.decodeUnknownOption(Schema.Struct({ _tag: Schema.String }))(value), (tagged) => tagged._tag |> tagToVote)
+  normalized = Option.getOrElse(textValue, () => Option.getOrElse(tagValue, () => ""))
   likeVote: NormalizedVote = { voteType: "like", voteKind: Like }
   dislikeVote: NormalizedVote = { voteType: "dislike", voteKind: Dislike }
   => match normalized
@@ -48,7 +47,7 @@ export schema VoteValidationSuccess = {
   data: {
     countryCode: String
     voteType: "like" | "dislike"
-    voteKind: Any
+    voteKind: Unknown
   }
 }
 
@@ -71,40 +70,57 @@ export validateVoteRequest = (payload: Object): VoteValidationResult =>
   countryCode = Option.getOrElse(Option.map(Schema.decodeUnknownOption(Schema.String)(rawCountryCode), (value) => value |> String.trim |> String.toUpperCase), () => "")
   validCountry = supportedCountryCodes |> Array.contains(countryCode)
   vote = normalizeVote(rawVoteType)
-  validVote = match vote
-    | Some(_) => true
-    | None => false
-  fieldErrors = match [validCountry, validVote]
-    | [false, false] => { countryCode: "Country code must match a supported country.", voteType: "Vote type must be like or dislike." }
-    | [false, true] => { countryCode: "Country code must match a supported country." }
-    | [true, false] => { voteType: "Vote type must be like or dislike." }
+  fieldErrors = match (validCountry, vote)
+    | (false, None) => { countryCode: "Country code must match a supported country.", voteType: "Vote type must be like or dislike." }
+    | (false, _) => { countryCode: "Country code must match a supported country." }
+    | (true, None) => { voteType: "Vote type must be like or dislike." }
     | _ => {}
   createSuccess = (valid: NormalizedVote): VoteValidationSuccess =>
     ({ ok: true, data: { countryCode: countryCode, voteType: valid.voteType, voteKind: valid.voteKind } })
   createFailure: () => VoteValidationFailure = () =>
     ({ ok: false, error: { code: "invalid_vote_request", message: "Vote request payload is invalid.", fieldErrors: fieldErrors } })
-  => match vote
-    | Some(valid) => match validCountry
-      | true => createSuccess(valid)
-      | false => createFailure()
-    | None => createFailure()
+  => match (validCountry, vote)
+    | (true, Some(valid)) => createSuccess(valid)
+    | _ => createFailure()
+
+readFormValue = (form: FormData, key: String): String =>
+  Option.getOrElse(Schema.decodeUnknownOption(Schema.String)(form.get(key)), () => "")
+
+normalizeRecord = (value: Unknown) =>
+  match Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown))(value)
+    | Some(record) => normalizePayload(record)
+    | None => {}
+
+normalizeForm = (form: FormData) =>
+  normalizePayload({
+    countryCode: readFormValue(form, "countryCode"),
+    code: readFormValue(form, "code"),
+    voteType: readFormValue(form, "voteType"),
+    voteKind: readFormValue(form, "voteKind"),
+    kind: readFormValue(form, "kind")
+  })
+
+normalizeBody = (body: Option<Unknown>) =>
+  match body
+    | Some(value) => normalizeRecord(value)
+    | None => {}
+
+normalizeFormBody = (body: Option<FormData>) =>
+  match body
+    | Some(form) => normalizeForm(form)
+    | None => {}
+
+readJsonBody = (request: Request) =>
+  Effect.map(Effect.option(Effect.tryPromise(() => request.json())), normalizeBody)
+
+readFormBody = (request: Request) =>
+  Effect.map(Effect.option(Effect.tryPromise(() => request.formData())), normalizeFormBody)
 
 export readVoteRequestPayload = (request: Request) =>
-  rawContentType = Option.fromNullishOr(request.headers.get("content-type"))
-  contentType = match rawContentType
-    | Some(ct) => ct
-    | None => ""
+  contentType = Option.getOrElse(Option.fromNullishOr(request.headers.get("content-type")), () => "")
   reading = match contentType |> String.includes("application/json")
-    | true => Effect.map(Effect.option(Effect.tryPromise(() => request.json())), (body) => match body
-      | Some(value) => match Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown))(value)
-        | Some(record) => normalizePayload(record)
-        | None => {}
-      | None => {}
-    )
-    | false => Effect.map(Effect.option(Effect.tryPromise(() => request.formData())), (body) => match body
-      | Some(form) => normalizePayload({ countryCode: form.get("countryCode"), code: form.get("code"), voteType: form.get("voteType"), voteKind: form.get("voteKind"), kind: form.get("kind") })
-      | None => {}
-    )
+    | true => readJsonBody(request)
+    | false => readFormBody(request)
   => Effect.runPromise(reading)
 
 storageErrorResponse = (failure: Unknown) =>
@@ -134,34 +150,31 @@ storageErrorResponse = (failure: Unknown) =>
   errorBody = { code: code, message: message, ...envDetails, ...countryDetails }
   => Response.json({ ok: false, error: errorBody }, { status: status })
 
-toStorageEffect = (operation: Effect<VoteTotals, RedisVoteStorageError> | Promise<VoteTotals>): Effect<VoteTotals, Unknown> =>
-  when Effect.isEffect(operation) => operation
-  => Effect.mapError(Effect.tryPromise(() => operation), (failure) => failure.cause)
+toStorageEffect = (operation: Effect<VoteTotals, Unknown>): Effect<VoteTotals, Unknown> =>
+  promiseValue = Schema.decodeUnknownOption(Schema.instanceOf(Promise))(operation)
+  => match promiseValue
+    | Some(promise) => Effect.tryPromise(() => promise) |> Effect.map((value) => Schema.decodeUnknownSync(VoteTotals)(value))
+    | None => operation
 
 export handleVoteRequest = (request: Request) =>
   result = effect {
     payload <- js readVoteRequestPayload(request)
     validation = validateVoteRequest(payload)
-    => match validation
+    response <- match validation
       | { ok: false } => Effect.succeed(Response.json(validation, { status: 400 }))
       | { ok: true, data: valid } =>
           operationEffect = Effect.flatMap(
-            Effect.mapError(
-              Effect.try(() => incrementCountryVoteTotal(valid.countryCode, valid.voteType)),
-              (failure) => failure.cause
-            ),
+            Effect.try(() => incrementCountryVoteTotal(valid.countryCode, valid.voteType)),
             toStorageEffect
           )
           => operationEffect |> Effect.match({
             onFailure: (failure) => storageErrorResponse(failure),
             onSuccess: (totals) => Response.json({ ok: true, data: { countryCode: totals.countryCode, voteType: valid.voteType, totals: { likes: totals.likes, dislikes: totals.dislikes } } }, { status: 200 })
           })
+    => response
   }
-  => Effect.runPromise(Effect.flatten(result))
+  => Effect.runPromise(result)
 
 export action = (args: Unknown) =>
   request = Option.getOrElse(Schema.decodeUnknownOption(Schema.instanceOf(Request))(args), () => Schema.decodeUnknownSync(Schema.Struct({ request: Schema.instanceOf(Request) }))(args).request)
   => handleVoteRequest(request)
-
-votesActionRoute = () => Option.getOrNull(Option.none())
-export default votesActionRoute

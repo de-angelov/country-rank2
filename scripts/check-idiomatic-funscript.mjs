@@ -3,7 +3,7 @@ import process from "node:process";
 import { readdir, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
-import { Lexer } from "../node_modules/funscript/dist/lexer/lexer.js";
+import { Lexer } from "../node_modules/funkscript/dist/lexer/lexer.js";
 
 // The FunScript lexer understands nested braces, comments, strings and JSX.
 // Only standalone blocks are restricted; inline `ts { Type }` annotations are not.

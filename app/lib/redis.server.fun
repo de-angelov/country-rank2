@@ -1,4 +1,5 @@
-import { Effect, Option, Schema } from "effect"
+import { Effect, Option, Ref, Schema } from "effect"
+import { env as processEnvironment } from "node:process"
 import { createClient } from "redis"
 
 export redisUrlEnvVar = "REDIS_URL"
@@ -26,21 +27,21 @@ export schema RedisConnectableClient = {
 export schema RedisClientFactory<Client> = (config: RedisConfig) => Client
 
 export schema RedisClientProviderOptions<Client> = {
-  env?: NodeJS.ProcessEnv
+  env: NodeJS.ProcessEnv
   clientFactory: (config: RedisConfig) => Client
   missingConfigMessage: String
   connectionFailureMessage: String
 }
 
-export resolveRedisUrl = (env?: NodeJS.ProcessEnv) =>
-  variables = Option.getOrElse(env, () => process.env)
-  url = Option.map(Option.fromNullishOr(variables[redisUrlEnvVar]), (value) => value |> String.trim)
+export resolveRedisUrl = (env: NodeJS.ProcessEnv = processEnvironment) =>
+  variables = Option.getOrElse(Option.fromNullishOr(env), () => processEnvironment)
+  url = Option.map(variables[redisUrlEnvVar], (value) => value |> String.trim)
   nonEmpty = Option.filter(url, (value) => value.length #! 0)
-  => Option.getOrNull(nonEmpty)
+  => nonEmpty
 
-export getRedisConfig = (env?: NodeJS.ProcessEnv, message?: String) =>
-  url = Option.fromNullishOr(resolveRedisUrl(env))
-  failureMessage = Option.getOrElse(message, () => "REDIS_URL must be set to connect to Redis.")
+export getRedisConfig = (env: NodeJS.ProcessEnv = processEnvironment, message: String = "REDIS_URL must be set to connect to Redis.") =>
+  url = resolveRedisUrl(env)
+  failureMessage = message
   => match url
     | Some(value) => Effect.succeed({ url: value })
     | None => Effect.fail({ code: "missing_redis_config", message: failureMessage, envVar: redisUrlEnvVar })
@@ -49,7 +50,7 @@ export createDefaultRedisClient = (config: RedisConfig) =>
   createClient({ url: config.url })
 
 export createRedisClientProvider = <Client extends RedisConnectableClient>(options: RedisClientProviderOptions<Client>) =>
-  mut cachedClient: Option<Client> = Option.none()
+  cachedClient: Ref<Option<Client>> = Ref.makeUnsafe(Option.none())
   toConnectionError = (err: Unknown) =>
     causeRecord = Schema.decodeUnknownOption(Schema.Struct({ cause: Schema.Unknown }))(err)
     actualCause = match causeRecord
@@ -65,16 +66,19 @@ export createRedisClientProvider = <Client extends RedisConnectableClient>(optio
     effect {
       client <- Effect.try(() => options.clientFactory(config))
       _ <- Effect.tryPromise(() => client.connect())
-      cachedClient = Option.some(client)
+      _ <- Ref.set(cachedClient, Option.some(client))
       => client
     }
     |> Effect.mapError(toConnectionError)
 
   getClient = (config: RedisConfig) =>
-    cachedClient |> Option.match({
-      onSome: (client) => Effect.succeed(client),
-      onNone: () => connectClient(config)
-    })
+    effect {
+      cached <- Ref.get(cachedClient)
+      client <- match cached
+        | Some(value) => Effect.succeed(value)
+        | None => connectClient(config)
+      => client
+    }
 
   => () => effect {
     config <- getRedisConfig(options.env, options.missingConfigMessage)

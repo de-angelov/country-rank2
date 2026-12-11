@@ -9,26 +9,22 @@ export getRankingOrderLabel = (order: RankingOrder) =>
     | HighestFirst => "Highest First"
     | LowestFirst => "Lowest First"
 
+export schema RankingOrderChangeHandler = (order: RankingOrder) => Void
+
 export schema RankingOrderControlsProps = {
-  order?: RankingOrder
-  currentOrder?: RankingOrder
-  onOrderChange?: (order: RankingOrder) => Void
+  order: RankingOrder
+  currentOrder: RankingOrder
+  onOrderChange: RankingOrderChangeHandler
 }
 
-export RankingOrderControls = (props: RankingOrderControlsProps) =>
-  active = match props.order
-    | Some(order) => order
-    | None => match props.currentOrder
-      | Some(current) => current
-      | None => HighestFirst
+export RankingOrderControls = (props: Partial<RankingOrderControlsProps>) =>
+  active = Option.getOrElse(Option.fromNullishOr(props.order), () => Option.getOrElse(Option.fromNullishOr(props.currentOrder), () => HighestFirst))
   isHighest = match active
     | HighestFirst => true
     | LowestFirst => false
   ignoreOrderChange = (nextOrder: RankingOrder) =>
     nextOrder
-  onOrderChange = match props.onOrderChange
-    | Some(handler) => handler
-    | None => ignoreOrderChange
+  onOrderChange = Option.getOrElse(Option.fromNullishOr(props.onOrderChange), () => ignoreOrderChange)
   handleSelect = (nextOrder: RankingOrder) =>
     onOrderChange(nextOrder)
     => nextOrder

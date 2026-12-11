@@ -1,4 +1,4 @@
-import { Effect, Option, Schema, Record } from "effect"
+import { Effect, Function, Option, Schema, Record } from "effect"
 import { useState, useMemo } from "react"
 import { useLoaderData, useSearchParams, createSearchParams } from "react-router"
 import { loader as serverLoader } from "./top-liked.server.js"
@@ -14,46 +14,40 @@ export loader = serverLoader
 readLoaderCountries = (payload: Unknown) =>
   direct = Schema.decodeUnknownOption(Schema.Array(Country))(payload)
   wrapped = Schema.decodeUnknownOption(Schema.Struct({ countries: Schema.optional(Schema.Array(Country)) }))(payload)
-  => Option.getOrElse(direct, () => match wrapped
-    | Some(result) => match Option.fromNullishOr(result.countries)
-      | Some(c) => c
-      | None => []
+  wrappedCountries = match wrapped
+    | Some(result) => Option.getOrElse(Option.fromNullishOr(result.countries), () => [])
     | None => []
-  )
+  => Option.getOrElse(direct, () => wrappedCountries)
 
-export TopLiked = (props: { countries?: Array<Country>, initialOrder?: RankingOrder }) =>
+export TopLiked = (props: Partial<{ countries: Array<Country>, initialOrder: RankingOrder }>) =>
   loaderData = Option.try(() => useLoaderData())
   searchParams = Option.try(() => useSearchParams())
-  orderFromParams = match searchParams
-    | Some([params, _]) => match params.get("order") #= "lowest-first"
-      | true => LowestFirst
-      | false => HighestFirst
-    | None => HighestFirst
-  initialOrder = match props.initialOrder
-    | Some(order) => order
-    | None => orderFromParams
+  orderValue = match searchParams
+    | Some([params, _]) => Option.fromNullishOr(params.get("order"))
+    | None => Option.none()
+  orderFromParams = match Option.exists(orderValue, (value) => value #= "lowest-first")
+    | true => LowestFirst
+    | false => HighestFirst
+  initialOrder = Option.getOrElse(Option.fromNullishOr(props.initialOrder), () => orderFromParams)
   [order, setOrder] = useState(initialOrder)
-  countries = match props.countries
-    | Some(c) => c
-    | None => match loaderData
-      | Some(payload) => readLoaderCountries(payload)
-      | None => []
+  loaderCountries = match loaderData
+    | Some(payload) => readLoaderCountries(payload)
+    | None => []
+  countries = Option.getOrElse(Option.fromNullishOr(props.countries), () => loaderCountries)
   lowest = isLowestFirst(order)
   displayedCountries = useMemo(() => sortCountriesByLikes(countries, order), [countries, order])
+  updateOrderParam = (prev: URLSearchParams, nextOrder: RankingOrder) =>
+    baseRecord = Record.fromEntries(prev.entries()) |> Record.remove("order")
+    updated = match isLowestFirst(nextOrder)
+      | true => baseRecord |> Record.set("order", "lowest-first")
+      | false => baseRecord
+    => createSearchParams(updated)
   handleOrderChange = (nextOrder: RankingOrder) =>
     setOrder(nextOrder)
     match searchParams
-      | Some(params) =>
-        [_, setSearchParams] = params
-        setSearchParams((prev: URLSearchParams) =>
-          baseRecord = Record.fromEntries(prev.entries()) |> Record.remove("order")
-          updated = match isLowestFirst(nextOrder)
-            | true => baseRecord |> Record.set("order", "lowest-first")
-            | false => baseRecord
-          => createSearchParams(updated)
-        , { replace: true })
-      | None => false
-    => nextOrder
+      | Some([_, setSearchParams]) => setSearchParams((prev: URLSearchParams) => updateOrderParam(prev, nextOrder), { replace: true })
+      | None => Function.constVoid()
+    => Function.constVoid()
   rankNumberOrder = match lowest
     | true => "lowest-first"
     | false => "highest-first"

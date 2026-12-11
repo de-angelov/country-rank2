@@ -18,7 +18,7 @@ export sortCountriesByLikesDescending = sharedSortCountriesByLikesDescending
 export sortCountriesByLikesAscending = sharedSortCountriesByLikesAscending
 export sortCountriesByLikes = sharedSortCountriesByLikes
 
-export resolveTopLikedOptions = (rawOptions: TopLikedLoaderOptions): TopLikedLoaderOptions => rawOptions or {}
+export resolveTopLikedOptions = (rawOptions: TopLikedLoaderOptions): TopLikedLoaderOptions => rawOptions
 
 export readTopLikedCountries = countryReader.readTopLikedCountries
 
@@ -29,13 +29,8 @@ export wrapTopLikedCountries = (countries: Array<Country>) =>
   result = { countries: countries }
   => result
 
-export loadTopLikedRouteData = (options: { order?: Unknown, readTotals?: () => Effect<VoteTotalsByCountry, RedisVoteStorageError>, fixtures?: Array<Country>, logger?: ApplicationLogger }) =>
-  mapped = Effect.map(countryReader.readTopLikedCountries({
-    order: Option.getOrUndefined(options.order),
-    readTotals: options.readTotals,
-    fixtures: options.fixtures,
-    logger: options.logger
-  }), wrapTopLikedCountries)
+export loadTopLikedRouteData = (options: Partial<{ order: Unknown, readTotals: () => Effect<VoteTotalsByCountry, RedisVoteStorageError>, fixtures: Array<Country>, logger: ApplicationLogger }> = {}) =>
+  mapped = Effect.map(countryReader.readTopLikedCountries(options), wrapTopLikedCountries)
   => Effect.runPromise(mapped)
 
 export loader = (args: Object = {}, options: Object = {}) =>

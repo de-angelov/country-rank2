@@ -1,4 +1,5 @@
 import { Effect, Option } from "effect"
+import { env as processEnvironment } from "node:process"
 import { default as pino } from "pino"
 import type { Logger as PinoLogger, DestinationStream } from "pino"
 
@@ -85,15 +86,13 @@ export sensitiveLogRedactionPaths = [
 ]
 
 export schema CreateApplicationLoggerOptions = {
-  env?: NodeJS.ProcessEnv
-  stream?: DestinationStream
+  env: NodeJS.ProcessEnv
+  stream: DestinationStream
 }
 
-export getLogLevel = (env?: NodeJS.ProcessEnv): SupportedLogLevel =>
-  rawEnv = match env
-    | Some(e) => e
-    | None => process.env
-  rawLevel = Option.fromNullishOr(rawEnv[logLevelEnvVar])
+export getLogLevel = (env: NodeJS.ProcessEnv = processEnvironment): SupportedLogLevel =>
+  rawEnv = Option.getOrElse(Option.fromNullishOr(env), () => processEnvironment)
+  rawLevel = rawEnv[logLevelEnvVar]
   configuredLevel = match rawLevel
     | Some(level) => level |> String.trim |> String.toLowerCase
     | None => ""
@@ -107,8 +106,8 @@ export getLogLevel = (env?: NodeJS.ProcessEnv): SupportedLogLevel =>
     | "silent" => "silent"
     | _ => defaultLogLevel
 
-export createApplicationLogger = (options?: CreateApplicationLoggerOptions) =>
-  opts = match options
+export createApplicationLogger = (options: Partial<CreateApplicationLoggerOptions> = {}) =>
+  opts = match Option.fromUndefinedOr(options)
     | Some(o) => o
     | None => {}
   config = {
@@ -118,7 +117,7 @@ export createApplicationLogger = (options?: CreateApplicationLoggerOptions) =>
       censor: redactedLogValue
     }
   }
-  => pino(config, opts.stream)
+  => pino(config, Option.getOrUndefined(Option.fromNullishOr(opts.stream)))
 
 mut defaultApplicationLogger: Option<PinoLogger> = Option.none()
 
