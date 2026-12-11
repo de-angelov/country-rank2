@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect"
-import { isLowestFirst as sharedIsLowestFirst, sortCountriesByDislikesDescending as sharedSortCountriesByDislikesDescending, sortCountriesByDislikesAscending as sharedSortCountriesByDislikesAscending, sortCountriesByDislikes as sharedSortCountriesByDislikes } from "./ranking.js"
-import { Country } from "../../countries/index.js"
-import { readCountriesWithVoteTotals } from "../../countries/redis-totals.server.js"
+import { isLowestFirst as sharedIsLowestFirst, sortCountriesByDislikesDescending as sharedSortCountriesByDislikesDescending, sortCountriesByDislikesAscending as sharedSortCountriesByDislikesAscending, sortCountriesByDislikes as sharedSortCountriesByDislikes } from "./ranking.fun"
+import { Country } from "../../countries/index.fun"
+import { readCountriesWithVoteTotals } from "../../countries/redis-totals.server.fun"
 
 export schema TopDislikedLoaderResult = {
   countries: Array<Country>

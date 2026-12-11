@@ -1,7 +1,7 @@
 import { Option } from "effect"
-import { Country } from "../../countries/country.js"
-import { cn } from "../../lib/utils.js"
-import { CountryCard, CountryCardVoteIconSprite } from "../country-card/country-card.js"
+import { Country } from "../../countries/country.fun"
+import { cn } from "../../lib/utils.fun"
+import { CountryCard, CountryCardVoteIconSprite } from "../country-card/country-card.funx"
 
 export schema RankedCountriesListProps = {
   ariaLabel: String

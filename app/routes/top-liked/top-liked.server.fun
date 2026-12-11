@@ -1,9 +1,9 @@
 import { Effect, Option, Schema } from "effect"
-import { Country } from "../../countries/country.js"
-import type { VoteTotalsByCountry, RedisVoteStorageError } from "../../votes/storage.server.js"
-import type { ApplicationLogger } from "../../lib/logger.server.js"
-import * as countryReader from "./read-countries.server.js"
-import { isLowestFirst as sharedIsLowestFirst, sortCountriesByLikesDescending as sharedSortCountriesByLikesDescending, sortCountriesByLikesAscending as sharedSortCountriesByLikesAscending, sortCountriesByLikes as sharedSortCountriesByLikes } from "./ranking.js"
+import { Country } from "../../countries/country.fun"
+import type { VoteTotalsByCountry, RedisVoteStorageError } from "../../votes/storage.server.fun"
+import type { ApplicationLogger } from "../../lib/logger.server.fun"
+import * as countryReader from "./read-countries.server.fun"
+import { isLowestFirst as sharedIsLowestFirst, sortCountriesByLikesDescending as sharedSortCountriesByLikesDescending, sortCountriesByLikesAscending as sharedSortCountriesByLikesAscending, sortCountriesByLikes as sharedSortCountriesByLikes } from "./ranking.fun"
 
 export schema TopLikedLoaderResult = {
   countries: Array<Country>

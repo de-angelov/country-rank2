@@ -1,7 +1,7 @@
-import { Country } from "../../countries/index.js"
+import { Country } from "../../countries/index.fun"
 import { Effect } from "effect"
-import type { CountryVoteTotalsOptions } from "../../countries/index.js"
-import { readCountriesWithVoteTotals } from "../../countries/redis-totals.server.js"
+import type { CountryVoteTotalsOptions } from "../../countries/index.fun"
+import { readCountriesWithVoteTotals } from "../../countries/redis-totals.server.fun"
 
 export schema HomeLoaderResult = {
   countries: Array<Country>

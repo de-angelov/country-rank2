@@ -1,4 +1,4 @@
-import type { Country } from "./country.js"
+import type { Country } from "./country.fun"
 
 export countryFixtures: Array<Country> = [
   {

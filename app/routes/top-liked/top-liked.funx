@@ -1,13 +1,13 @@
 import { Effect, Function, Option, Schema, Record } from "effect"
 import { useState, useMemo } from "react"
 import { useLoaderData, useSearchParams, createSearchParams } from "react-router"
-import { loader as serverLoader } from "./top-liked.server.js"
-import { Country } from "../../countries/country.js"
-import { AppShell } from "../../components/app-shell/app-shell.js"
-import { RankingOrderControls, HighestFirst, LowestFirst } from "../../components/ranking-order-controls/ranking-order-controls.js"
-import type { RankingOrder } from "../../components/ranking-order-controls/ranking-order-controls.js"
-import { RankedCountriesList } from "../../components/ranked-countries-list/ranked-countries-list.js"
-import { sortCountriesByLikes, isLowestFirst } from "./ranking.js"
+import { loader as serverLoader } from "./top-liked.server.fun"
+import { Country } from "../../countries/country.fun"
+import { AppShell } from "../../components/app-shell/app-shell.funx"
+import { RankingOrderControls, HighestFirst, LowestFirst } from "../../components/ranking-order-controls/ranking-order-controls.funx"
+import type { RankingOrder } from "../../components/ranking-order-controls/ranking-order-controls.funx"
+import { RankedCountriesList } from "../../components/ranked-countries-list/ranked-countries-list.funx"
+import { sortCountriesByLikes, isLowestFirst } from "./ranking.fun"
 
 export loader = serverLoader
 

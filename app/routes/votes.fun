@@ -1,3 +1,3 @@
-import { action as serverAction } from "./votes.server.js"
+import { action as serverAction } from "./votes.server.fun"
 
 export action = serverAction

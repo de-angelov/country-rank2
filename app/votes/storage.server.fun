@@ -1,6 +1,6 @@
 import { Array, Effect, Number, Option, Record, Schema } from "effect"
 import { env as processEnvironment } from "node:process"
-import { createDefaultRedisClient, createRedisClientProvider, getRedisConfig, redisUrlEnvVar } from "../lib/redis.server.js"
+import { createDefaultRedisClient, createRedisClientProvider, getRedisConfig, redisUrlEnvVar } from "../lib/redis.server.fun"
 
 export schema VoteKind = "like" | "dislike"
 

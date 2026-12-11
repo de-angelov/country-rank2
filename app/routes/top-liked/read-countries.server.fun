@@ -1,8 +1,8 @@
 import { Effect, Option } from "effect"
-import { Country } from "../../countries/country.js"
-import type { CountryVoteTotalsOptions } from "../../countries/redis-totals.server.js"
-import { readCountriesWithVoteTotals } from "../../countries/redis-totals.server.js"
-import { sortCountriesByLikes } from "./ranking.js"
+import { Country } from "../../countries/country.fun"
+import type { CountryVoteTotalsOptions } from "../../countries/redis-totals.server.fun"
+import { readCountriesWithVoteTotals } from "../../countries/redis-totals.server.fun"
+import { sortCountriesByLikes } from "./ranking.fun"
 
 export schema ReadTopLikedCountriesOptions = Partial<CountryVoteTotalsOptions & {
   order: Unknown

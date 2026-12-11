@@ -1,6 +1,6 @@
 import { Array, Option, Order } from "effect"
-import { Country } from "../../countries/country.js"
-import { LowestFirst } from "../../components/ranking-order-controls/ranking-order-controls.js"
+import { Country } from "../../countries/country.fun"
+import { LowestFirst } from "../../components/ranking-order-controls/ranking-order-controls.funx"
 
 isLowestValue = (value: Unknown): Boolean =>
   match value

@@ -1,8 +1,8 @@
-import { Like as LikeSchema, Dislike as DislikeSchema } from "./country.js"
-import type { VoteKind as ImportedVoteKind } from "./country.js"
-import type { CountryVoteTotalsOptions as ImportedCountryVoteTotalsOptions } from "./redis-totals.server.js"
-import { countryFixtures as importedCountryFixtures, fixtures as importedFixtures } from "./fixtures.js"
-import { readCountriesWithVoteTotals as importedReadCountriesWithVoteTotals, getCountriesWithVoteTotals as importedGetCountriesWithVoteTotals, loadCountriesWithVoteTotals as importedLoadCountriesWithVoteTotals, mergeCountriesWithVoteTotals as importedMergeCountriesWithVoteTotals, createFallbackCountries as importedCreateFallbackCountries, logRedisTotalsError as importedLogRedisTotalsError } from "./redis-totals.server.js"
+import { Like as LikeSchema, Dislike as DislikeSchema } from "./country.fun"
+import type { VoteKind as ImportedVoteKind } from "./country.fun"
+import type { CountryVoteTotalsOptions as ImportedCountryVoteTotalsOptions } from "./redis-totals.server.fun"
+import { countryFixtures as importedCountryFixtures, fixtures as importedFixtures } from "./fixtures.fun"
+import { readCountriesWithVoteTotals as importedReadCountriesWithVoteTotals, getCountriesWithVoteTotals as importedGetCountriesWithVoteTotals, loadCountriesWithVoteTotals as importedLoadCountriesWithVoteTotals, mergeCountriesWithVoteTotals as importedMergeCountriesWithVoteTotals, createFallbackCountries as importedCreateFallbackCountries, logRedisTotalsError as importedLogRedisTotalsError } from "./redis-totals.server.fun"
 
 export schema Country = {
   code: String

@@ -1,9 +1,9 @@
 import { Option } from "effect"
-import { Country } from "../../countries/country.js"
-import { cn } from "../../lib/utils.js"
-import { Button } from "../ui/button.js"
-import { Card } from "../ui/card.js"
-import { Progress } from "../ui/progress.js"
+import { Country } from "../../countries/country.fun"
+import { cn } from "../../lib/utils.fun"
+import { Button } from "../ui/button.funx"
+import { Card } from "../ui/card.funx"
+import { Progress } from "../ui/progress.funx"
 
 export schema CountryCardProps = {
   country: Country

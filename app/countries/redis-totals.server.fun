@@ -1,9 +1,9 @@
 import { Effect, Option } from "effect"
-import { countryFixtures } from "./fixtures.js"
-import { logger, type ApplicationLogger } from "../lib/logger.server.js"
-import { readAllCountryVoteTotals } from "../votes/storage.server.js"
-import { Country } from "./country.js"
-import type { VoteTotalsByCountry, RedisVoteStorageError } from "../votes/storage.server.js"
+import { countryFixtures } from "./fixtures.fun"
+import { logger, type ApplicationLogger } from "../lib/logger.server.fun"
+import { readAllCountryVoteTotals } from "../votes/storage.server.fun"
+import { Country } from "./country.fun"
+import type { VoteTotalsByCountry, RedisVoteStorageError } from "../votes/storage.server.fun"
 
 export schema LoggerLike = {
   error: (context: { cause: Unknown }, message: String) => Void

@@ -1,8 +1,8 @@
 import { Effect, Option, Schema } from "effect"
-import { Like, Dislike } from "../countries/country.js"
-import { countryFixtures } from "../countries/fixtures.js"
-import { VoteTotals, incrementCountryVoteTotal } from "../votes/storage.server.js"
-import type { VoteKind } from "../votes/storage.server.js"
+import { Like, Dislike } from "../countries/country.fun"
+import { countryFixtures } from "../countries/fixtures.fun"
+import { VoteTotals, incrementCountryVoteTotal } from "../votes/storage.server.fun"
+import type { VoteKind } from "../votes/storage.server.fun"
 
 supportedCountryCodes = countryFixtures |> Array.map((country) => country.code |> String.toUpperCase)
 
