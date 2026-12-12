@@ -7,7 +7,8 @@
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
     "test": "vitest run",
-    "typecheck": "react-router typegen && funkscript tsc",
+    "typecheck": "node scripts/typegen.mjs && react-router typegen && funkscript tsc",
+    "typegen": "node scripts/typegen.mjs",
     "lint": "eslint . --max-warnings=0",
     "check:idiomatic": "bash scripts/check-idiomatic-funscript.sh"
   },

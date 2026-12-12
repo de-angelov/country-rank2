@@ -1,16 +1,17 @@
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import { funkscriptPlugin } from "funkscript/vite";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  test: { include: ["tests/**/*.test.{fun,funx}"], fileParallelism: false },
   esbuild: {
     include: /\.[jt]sx?$|\.funx?$/,
     loader: "tsx",
   },
   plugins: [
-    funkscriptPlugin({ types: {} }),
+    funkscriptPlugin(mode === "production" || mode === "test" ? {} : { types: {} }),
     {
       name: "reject-server-modules-in-client",
       apply: "build",
@@ -31,4 +32,4 @@ export default defineConfig({
     reactRouter(),
     tsconfigPaths(),
   ],
-});
+}));
