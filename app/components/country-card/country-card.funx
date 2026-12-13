@@ -1,9 +1,9 @@
-import { Option } from "effect"
 import { Country } from "../../countries/country.fun"
 import { cn } from "../../lib/utils.fun"
 import { Button } from "../ui/button.funx"
 import { Card } from "../ui/card.funx"
 import { Progress } from "../ui/progress.funx"
+import { withDefaults } from "funkscript/runtime"
 
 export schema CountryCardProps = {
   country: Country
@@ -67,10 +67,9 @@ export schema CountryFlagInput = {
 export getCountryCardFlagImageUrl = ({ flagImageUrl }: CountryFlagInput): String => flagImageUrl
 
 export CountryCard = (props: SchemaInput<CountryCardProps>) =>
-  country = props.country
-  className = match Option.fromNullishOr(props.className)
-    | Some(cls) => cls
-    | None => ""
+  resolved = withDefaults({ className: "", includeVoteIconSprite: true })(props)
+  country = resolved.country
+  className = resolved.className
   likeCount = country.likes["toLocaleString"]("en-US")
   dislikeCount = country.dislikes["toLocaleString"]("en-US")
   totalVotes = country.likes + country.dislikes
@@ -87,11 +86,7 @@ export CountryCard = (props: SchemaInput<CountryCardProps>) =>
     | true => 0
     | false => 100 - roundedLikeRatio
 
-  shouldIncludeSprite = match props.includeVoteIconSprite
-    | false => false
-    | _ => true
-
-  sprite = match shouldIncludeSprite
+  sprite = match resolved.includeVoteIconSprite
     | true => <CountryCardVoteIconSprite />
     | false => <></>
 
