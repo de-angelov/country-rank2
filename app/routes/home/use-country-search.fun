@@ -72,7 +72,7 @@ export useCountrySearch = (initialSearch: Option<String>) =>
           commitSearch(current.locationKey, current.input)
           |>> sync
           |> delay(SEARCH_DEBOUNCE_MS)
-          |> Effect.runCallback
+          |> runCallback
   useEffect(scheduleSearch, [current.editing, current.locationKey, current.input])
 
   query =
