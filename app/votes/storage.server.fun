@@ -127,8 +127,7 @@ export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {})
     incrementCountryVoteTotal: incrementCountryVoteTotal
   }
 
-export defaultVoteStorage = createRedisVoteStorage()
+defaultVoteStorage = createRedisVoteStorage()
 
 export readAllCountryVoteTotals = defaultVoteStorage.readAllCountryVoteTotals
-export readCountryVoteTotals = defaultVoteStorage.readCountryVoteTotals
 export incrementCountryVoteTotal = defaultVoteStorage.incrementCountryVoteTotal

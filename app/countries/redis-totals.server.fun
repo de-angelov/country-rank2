@@ -66,6 +66,3 @@ export readCountriesWithVoteTotals = (options: Partial<CountryVoteTotalsOptions>
     })
     => countries
   }
-
-export getCountriesWithVoteTotals = readCountriesWithVoteTotals
-export loadCountriesWithVoteTotals = readCountriesWithVoteTotals

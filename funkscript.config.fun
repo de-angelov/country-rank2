@@ -1,3 +1,3 @@
 export config = {
-  entry: ["app/routes", "app/root.funx"]
+  entry: ["app/routes", "app/root.funx", "tests"]
 }

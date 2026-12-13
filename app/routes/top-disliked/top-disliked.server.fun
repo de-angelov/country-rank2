@@ -1,49 +1,10 @@
-import { Effect, Option, Schema } from "effect"
-import { isLowestFirst as sharedIsLowestFirst, sortCountriesByDislikesDescending as sharedSortCountriesByDislikesDescending, sortCountriesByDislikesAscending as sharedSortCountriesByDislikesAscending, sortCountriesByDislikes as sharedSortCountriesByDislikes } from "./ranking.fun"
-import { Country } from "../../countries/index.fun"
-import { readCountriesWithVoteTotals } from "../../countries/redis-totals.server.fun"
+import { sortCountriesByDislikes } from "../../countries/ranking.fun"
+import { createRankingLoader, loadRankedCountries, readRankedCountries, type RankedCountriesOptions } from "../ranked-countries.server.fun"
 
-export schema TopDislikedLoaderResult = {
-  countries: Array<Country>
-}
+export readTopDislikedCountries = (options: RankedCountriesOptions) =>
+  readRankedCountries(sortCountriesByDislikes, options)
 
-export schema TopDislikedLoaderOptions = {
-  order: Unknown
-}
+export loadTopDislikedRouteData = (options: RankedCountriesOptions = {}) =>
+  loadRankedCountries(sortCountriesByDislikes, options)
 
-export isLowestFirst = sharedIsLowestFirst
-export sortCountriesByDislikesDescending = sharedSortCountriesByDislikesDescending
-export sortCountriesByDislikesAscending = sharedSortCountriesByDislikesAscending
-export sortCountriesByDislikes = sharedSortCountriesByDislikes
-
-export resolveTopDislikedOptions = (rawOptions: Object) => rawOptions
-
-export readTopDislikedCountries = (options: Object) =>
-  effect {
-    resolved = resolveTopDislikedOptions(options)
-    countries <- readCountriesWithVoteTotals(resolved)
-    order: Unknown = Reflect.get(resolved, "order")
-    sorted = sortCountriesByDislikes(countries, order)
-    => sorted
-  }
-
-export getTopDislikedCountries = readTopDislikedCountries
-export loadTopDislikedCountries = readTopDislikedCountries
-
-export loadTopDislikedRouteData = (options: Object) =>
-  routeData = effect {
-    countries <- readTopDislikedCountries(options)
-    => { countries: countries }
-  }
-  => Effect.runPromise(routeData)
-
-export loader = (args: Object = {}) =>
-  requestVal: Unknown = Reflect.get(args, "request")
-  requestObj: Object = match Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown))(requestVal)
-    | Some(r) => r
-    | None => {}
-  urlVal: Unknown = Reflect.get(requestObj, "url")
-  url = Option.getOrElse(Schema.decodeUnknownOption(Schema.String)(urlVal), () => "")
-  => match url |> String.includes("order=lowest-first")
-    | true => loadTopDislikedRouteData({ order: "lowest-first" })
-    | _ => loadTopDislikedRouteData({ order: "highest-first" })
+export loader = createRankingLoader(sortCountriesByDislikes)

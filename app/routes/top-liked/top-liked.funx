@@ -1,75 +1,18 @@
-import { Effect, Function, Option, Schema, Record } from "effect"
-import { useState, useMemo } from "react"
-import { useLoaderData, useSearchParams, createSearchParams } from "react-router"
-import { loader as serverLoader } from "./top-liked.server.fun"
-import { Country } from "../../countries/country.fun"
-import { AppShell } from "../../components/app-shell/app-shell.funx"
-import { RankingOrderControls, HighestFirst, LowestFirst } from "../../components/ranking-order-controls/ranking-order-controls.funx"
-import type { RankingOrder } from "../../components/ranking-order-controls/ranking-order-controls.funx"
-import { RankedCountriesList } from "../../components/ranked-countries-list/ranked-countries-list.funx"
-import { sortCountriesByLikes, isLowestFirst } from "./ranking.fun"
+import { CountryRanking, type RankingPageProps } from "../../components/country-ranking/country-ranking.funx"
+import { sortCountriesByLikes } from "../../countries/ranking.fun"
+import { useRouteCountries } from "../../countries/route-data.fun"
 
-export loader = serverLoader
+export { loader } from "./top-liked.server.fun"
 
-readLoaderCountries = (payload: Unknown) =>
-  direct = Schema.decodeUnknownOption(Schema.Array(Country))(payload)
-  wrapped = Schema.decodeUnknownOption(Schema.Struct({ countries: Schema.optional(Schema.Array(Country)) }))(payload)
-  wrappedCountries = match wrapped
-    | Some(result) => Option.getOrElse(Option.fromNullishOr(result.countries), () => [])
-    | None => []
-  => Option.getOrElse(direct, () => wrappedCountries)
+export TopLiked = (props: RankingPageProps) =>
+  <CountryRanking
+    {...props}
+    title="Top Liked Countries"
+    description="Community favorites ranked by total likes"
+    rankTone="like"
+    sortCountries={sortCountriesByLikes}
+  />
 
-export TopLiked = (props: Partial<{ countries: Array<Country>, initialOrder: RankingOrder }>) =>
-  loaderData = Option.try(() => useLoaderData())
-  searchParams = Option.try(() => useSearchParams())
-  orderValue = match searchParams
-    | Some([params, _]) => Option.fromNullishOr(params.get("order"))
-    | None => Option.none()
-  orderFromParams = match Option.exists(orderValue, (value) => value #= "lowest-first")
-    | true => LowestFirst
-    | false => HighestFirst
-  initialOrder = Option.getOrElse(Option.fromNullishOr(props.initialOrder), () => orderFromParams)
-  [order, setOrder] = useState(initialOrder)
-  loaderCountries = match loaderData
-    | Some(payload) => readLoaderCountries(payload)
-    | None => []
-  countries = Option.getOrElse(Option.fromNullishOr(props.countries), () => loaderCountries)
-  lowest = isLowestFirst(order)
-  displayedCountries = useMemo(() => sortCountriesByLikes(countries, order), [countries, order])
-  updateOrderParam = (prev: URLSearchParams, nextOrder: RankingOrder) =>
-    baseRecord = Record.fromEntries(prev.entries()) |> Record.remove("order")
-    updated = match isLowestFirst(nextOrder)
-      | true => baseRecord |> Record.set("order", "lowest-first")
-      | false => baseRecord
-    => createSearchParams(updated)
-  handleOrderChange = (nextOrder: RankingOrder) =>
-    setOrder(nextOrder)
-    match searchParams
-      | Some([_, setSearchParams]) => setSearchParams((prev: URLSearchParams) => updateOrderParam(prev, nextOrder), { replace: true })
-      | None => Function.constVoid()
-    => Function.constVoid()
-  rankNumberOrder = match lowest
-    | true => "lowest-first"
-    | false => "highest-first"
-  content = match displayedCountries.length #= 0
-    | true => <p className="py-12 text-center text-sm font-semibold text-neutral-600">No countries available.</p>
-    | false => <RankedCountriesList
-        ariaLabel="Top Liked Countries"
-        countries={displayedCountries}
-        rankNumberOrder={rankNumberOrder}
-        rankTone="like"
-      />
-  => <AppShell>
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b-2 border-black pb-4">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Top Liked Countries</h1>
-          <p className="mt-1 text-sm font-medium text-neutral-700">Community favorites ranked by total likes</p>
-        </div>
-        <RankingOrderControls order={order} currentOrder={order} onOrderChange={handleOrderChange} />
-      </div>
-      {content}
-    </div>
-  </AppShell>
-
-export default TopLiked
+export default ({ loaderData }: { loaderData: Unknown }) =>
+  countries = useRouteCountries(loaderData)
+  => <TopLiked countries={countries} />

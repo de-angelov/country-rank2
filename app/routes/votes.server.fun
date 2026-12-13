@@ -156,7 +156,7 @@ toStorageEffect = (operation: Effect<VoteTotals, Unknown>): Effect<VoteTotals, U
     | Some(promise) => Effect.tryPromise(() => promise) |> Effect.map((value) => Schema.decodeUnknownSync(VoteTotals)(value))
     | None => operation
 
-export handleVoteRequest = (request: Request) =>
+export handleVoteRequest = (request: Request, incrementVote: typeof incrementCountryVoteTotal = incrementCountryVoteTotal) =>
   result = effect {
     payload <- js readVoteRequestPayload(request)
     validation = validateVoteRequest(payload)
@@ -164,7 +164,7 @@ export handleVoteRequest = (request: Request) =>
       | { ok: false } => Effect.succeed(Response.json(validation, { status: 400 }))
       | { ok: true, data: valid } =>
           operationEffect = Effect.flatMap(
-            Effect.try(() => incrementCountryVoteTotal(valid.countryCode, valid.voteType)),
+            Effect.try(() => incrementVote(valid.countryCode, valid.voteType)),
             toStorageEffect
           )
           => operationEffect |> Effect.match({

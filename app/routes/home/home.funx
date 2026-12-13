@@ -1,97 +1,56 @@
-import { loader as serverLoader } from "./home.server.fun"
-import { Effect, Fiber, Option, Schema, Function, Order, Record } from "effect"
-import { useState, useMemo, useEffect } from "react"
+import { Option, Order } from "effect"
+import { useMemo } from "react"
 import type { ChangeEvent } from "react"
-import { Country } from "../../countries/country.fun"
-import { useLoaderData, useSearchParams, createSearchParams } from "react-router"
+import type { Country } from "../../countries/country.fun"
+import { useRouteCountries } from "../../countries/route-data.fun"
 import { AppShell } from "../../components/app-shell/app-shell.funx"
 import { RankedCountriesList } from "../../components/ranked-countries-list/ranked-countries-list.funx"
-export loader = serverLoader
+import { useCountrySearch } from "./use-country-search.fun"
 
-export SEARCH_DEBOUNCE_MS = 200
+export { loader } from "./home.server.fun"
+export { shouldRevalidate } from "./revalidation.fun"
+export { SEARCH_DEBOUNCE_MS } from "./use-country-search.fun"
 
 export sortCountriesByDisplayName = (countries: Array<Country>): Array<Country> =>
   byName = Order.mapInput(Order.String, (c: Country) => c.name)
   byCode = Order.mapInput(Order.String, (c: Country) => c.code)
   countryOrder = Order.combine(byName, byCode)
-  => countries |> Array.sortBy(countryOrder)
+  => countries |> sortBy(countryOrder)
 
 export filterCountriesByName = (countries: Array<Country>, searchQuery: String): Array<Country> =>
-  query = searchQuery |> String.trim |> String.toLowerCase
+  query =
+    searchQuery
+    |> trim
+    |> toLowerCase
   => match query.length #= 0
     | true => countries
-    | false => countries |> Array.filter((country) => country.name |> String.toLowerCase |> String.includes(query))
+    | false =>
+        countries
+        |> filter((country) =>
+          country.name
+          |> String.toLowerCase
+          |> includes(query)
+        )
 
-readLoaderCountries = (payload: Unknown) =>
-  direct = Schema.decodeUnknownOption(Schema.Array(Country))(payload)
-  wrapped = Schema.decodeUnknownOption(Schema.Struct({ countries: Schema.optional(Schema.Array(Country)) }))(payload)
-  wrappedCountries = match wrapped
-    | Some(result) => Option.getOrElse(Option.fromNullishOr(result.countries), () => [])
-    | None => []
-  => Option.getOrElse(direct, () => wrappedCountries)
+schema HomeProps = Partial<{ countries: Array<Country>, initialSearch: String }>
 
-updateSearchQuery = (prev: URLSearchParams, query: String) =>
-  baseRecord = Record.fromEntries(prev.entries()) |> Record.remove("q")
-  updated = match query.length #= 0
-    | true => baseRecord
-    | false => baseRecord |> Record.set("q", query)
-  => createSearchParams(updated)
-
-export Home = (props: Partial<{ countries: Array<Country>, initialSearch: String }>) =>
-  loaderData = Option.try(() => useLoaderData())
-  rawCountries = match loaderData
-    | Some(payload) => readLoaderCountries(payload)
-    | None => []
-  searchParamsTuple = Option.try(() => useSearchParams())
-  setSearchParams = match searchParamsTuple
-    | Some([_, setSp]) => Option.some(setSp)
-    | None => Option.none()
-  queryValue = match searchParamsTuple
-    | Some([params, _]) => Option.fromNullishOr(params.get("q"))
-    | None => Option.none()
-  queryFromParams = Option.getOrElse(queryValue, () => "")
-  initialSearchOption = Option.fromNullishOr(props.initialSearch)
-  initialSearch = Option.getOrElse(initialSearchOption, () => "")
-  initialQuery = Option.getOrElse(initialSearchOption, () => queryFromParams)
-
-  [searchInput, setSearchInput] = useState(initialQuery)
-  [debouncedQuery, setDebouncedQuery] = useState(initialQuery)
-
-  countries = match Option.fromNullishOr(props.countries)
-    | Some(c) => c
-    | None => rawCountries
+export Home = (props: HomeProps) =>
+  { searchInput, setSearchInput, query } = useCountrySearch(Option.fromNullishOr(props.initialSearch))
+  countries = Option.getOrElse(Option.fromNullishOr(props.countries), () => [])
   sortedCountries = useMemo(() => sortCountriesByDisplayName(countries), [countries])
-  displayedCountries = useMemo(() => filterCountriesByName(sortedCountries, debouncedQuery), [sortedCountries, debouncedQuery])
-
-  useEffect(() => match initialSearchOption
-    | Some(value) =>
-      setSearchInput(value)
-      => setDebouncedQuery(value)
-    | None => Function.constVoid()
-  , [initialSearch])
-
-  commitSearch = () =>
-    setDebouncedQuery(searchInput)
-    trimmed = searchInput |> String.trim
-    => match setSearchParams
-      | Some(update) => update((prev: URLSearchParams) => updateSearchQuery(prev, trimmed), { replace: true })
-      | None => Function.constVoid()
-  useEffect(() =>
-    debounce = Effect.sleep(SEARCH_DEBOUNCE_MS) |> Effect.andThen(Effect.sync(commitSearch))
-    fiber = Effect.runFork(debounce)
-    => () => Effect.runSync(Fiber.interrupt(fiber))
-  , [searchInput, setSearchParams])
+  displayedCountries = useMemo(() => filterCountriesByName(sortedCountries, query), [sortedCountries, query])
 
   isEmpty = displayedCountries.length #= 0
 
-  content = match isEmpty
-    | false => <RankedCountriesList
+  content =
+    match isEmpty
+      | false => <RankedCountriesList
         ariaLabel="Countries"
         countries={displayedCountries}
         rankNumberOrder="highest-first"
         rankTone="like"
       />
-    | true => <p className="py-12 text-center text-sm font-semibold text-neutral-600">
+      | true => <p className="py-12 text-center text-sm font-semibold text-neutral-600">
         No countries matched.
       </p>
 
@@ -126,5 +85,6 @@ export Home = (props: Partial<{ countries: Array<Country>, initialSearch: String
     </div>
   </AppShell>
 
-
-export default Home
+export default ({ loaderData }: { loaderData: Unknown }) =>
+  countries = useRouteCountries(loaderData)
+  => <Home countries={countries} />

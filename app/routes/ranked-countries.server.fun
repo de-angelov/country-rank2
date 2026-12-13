@@ -1,0 +1,27 @@
+import { Effect, Option } from "effect"
+import type { CountrySorter } from "../countries/ranking.fun"
+import { readCountriesWithVoteTotals, type CountryVoteTotalsOptions } from "../countries/redis-totals.server.fun"
+
+export schema RankedCountriesOptions = Partial<CountryVoteTotalsOptions & { order: Unknown }>
+schema RankingLoaderArgs = Partial<{ request: { url: String } }>
+
+export readRankedCountries = (sort: CountrySorter, options: RankedCountriesOptions) =>
+  readCountriesWithVoteTotals(options)
+  |> Effect.map((countries) => sort(countries, options.order))
+
+export loadRankedCountries = (sort: CountrySorter, options: RankedCountriesOptions) =>
+  readRankedCountries(sort, options)
+  |> map((countries) => { countries: countries })
+  |> Effect.runPromise
+
+requestedOrder = (args: RankingLoaderArgs) =>
+  args.request
+  |> Option.fromNullishOr
+  |> flatMap((request) => Option.try(() => URL(request.url, "http://localhost")))
+  |> flatMap((url) => Option.fromNullishOr(url.searchParams.get("order")))
+  |> filter((order) => order #= "lowest-first" or order #= "highest-first")
+
+export createRankingLoader = (sort: CountrySorter) =>
+  (args: RankingLoaderArgs = {}, options: RankedCountriesOptions = {}) =>
+    order: Unknown = Option.getOrElse(requestedOrder(args), () => Option.getOrElse(Option.fromNullishOr(options.order), () => "highest-first"))
+    => loadRankedCountries(sort, { ...options, order: order })

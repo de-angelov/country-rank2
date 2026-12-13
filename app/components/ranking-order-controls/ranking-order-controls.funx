@@ -1,8 +1,5 @@
-import { Option } from "effect"
-
-export schema RankingOrder =
-  | HighestFirst
-  | LowestFirst
+import { Function, Option } from "effect"
+import { HighestFirst, LowestFirst, type RankingOrder } from "../../countries/ranking.fun"
 
 export getRankingOrderLabel = (order: RankingOrder) =>
   match order
@@ -17,38 +14,39 @@ export schema RankingOrderControlsProps = {
   onOrderChange: RankingOrderChangeHandler
 }
 
+orderButtonClass = (selected: Boolean) =>
+  baseClass = "px-3 py-1.5 text-sm font-semibold border-2 border-black rounded cursor-pointer transition-colors"
+  colors =
+    match selected
+      | true => "bg-black text-white"
+      | false => "bg-white text-black hover:bg-neutral-100"
+  => baseClass + " " + colors
+
 export RankingOrderControls = (props: Partial<RankingOrderControlsProps>) =>
   active = Option.getOrElse(Option.fromNullishOr(props.order), () => Option.getOrElse(Option.fromNullishOr(props.currentOrder), () => HighestFirst))
-  isHighest = match active
-    | HighestFirst => true
-    | LowestFirst => false
-  ignoreOrderChange = (nextOrder: RankingOrder) =>
-    nextOrder
-  onOrderChange = Option.getOrElse(Option.fromNullishOr(props.onOrderChange), () => ignoreOrderChange)
+  isHighest =
+    match active
+      | HighestFirst => true
+      | LowestFirst => false
   handleSelect = (nextOrder: RankingOrder) =>
-    onOrderChange(nextOrder)
-    => nextOrder
-  highestClass = match active
-    | HighestFirst => "px-3 py-1.5 text-sm font-semibold border-2 border-black bg-black text-white rounded cursor-pointer transition-colors"
-    | LowestFirst => "px-3 py-1.5 text-sm font-semibold border-2 border-black bg-white text-black hover:bg-neutral-100 rounded cursor-pointer transition-colors"
-  lowestClass = match active
-    | HighestFirst => "px-3 py-1.5 text-sm font-semibold border-2 border-black bg-white text-black hover:bg-neutral-100 rounded cursor-pointer transition-colors"
-    | LowestFirst => "px-3 py-1.5 text-sm font-semibold border-2 border-black bg-black text-white rounded cursor-pointer transition-colors"
+    match Option.fromNullishOr(props.onOrderChange)
+      | Some(change) => change(nextOrder)
+      | None => Function.constVoid()
   => <div className="inline-flex gap-2 items-center" role="group" aria-label="Ranking order">
     <button
       type="button"
-      className={highestClass}
+      className={orderButtonClass(isHighest)}
       aria-pressed={isHighest}
       onClick={() => handleSelect(HighestFirst)}
     >
-      Highest First
+      {getRankingOrderLabel(HighestFirst)}
     </button>
     <button
       type="button"
-      className={lowestClass}
+      className={orderButtonClass(not isHighest)}
       aria-pressed={not isHighest}
       onClick={() => handleSelect(LowestFirst)}
     >
-      Lowest First
+      {getRankingOrderLabel(LowestFirst)}
     </button>
   </div>

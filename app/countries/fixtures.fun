@@ -2243,5 +2243,3 @@ export countryFixtures: Array<Country> = [
     dislikes: 242,
   },
 ]
-
-export fixtures = countryFixtures
