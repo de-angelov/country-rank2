@@ -5,6 +5,7 @@ import type { Country } from "../../countries/country.fun"
 import { useRouteCountries } from "../../countries/route-data.fun"
 import { AppShell } from "../../components/app-shell/app-shell.funx"
 import { RankedCountriesList } from "../../components/ranked-countries-list/ranked-countries-list.funx"
+import { HighestFirst } from "../../countries/ranking.fun"
 import { useCountrySearch } from "./use-country-search.fun"
 
 export { loader } from "./home.server.fun"
@@ -47,7 +48,7 @@ export Home = (props: HomeProps) =>
       | false => <RankedCountriesList
         ariaLabel="Countries"
         countries={displayedCountries}
-        rankNumberOrder="highest-first"
+        order={HighestFirst}
         rankTone="like"
       />
       | true => <p className="py-12 text-center text-sm font-semibold text-neutral-600">

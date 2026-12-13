@@ -2,7 +2,7 @@ import { Option } from "effect"
 import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
 import type { Country } from "../../countries/country.fun"
-import { HighestFirst, LowestFirst, isLowestFirst, type CountrySorter, type RankingOrder } from "../../countries/ranking.fun"
+import { HighestFirst, LowestFirst, parseRankingOrder, type CountrySorter, type RankingOrder } from "../../countries/ranking.fun"
 import { readSearchParam, updateSearchParam } from "../../lib/search-params.fun"
 import { AppShell } from "../app-shell/app-shell.funx"
 import { RankingOrderControls } from "../ranking-order-controls/ranking-order-controls.funx"
@@ -22,17 +22,14 @@ schema CountryRankingProps = RankingPageProps & {
 
 useRankingOrder = (initialOrder: JSOptional<RankingOrder>) =>
   [params, setSearchParams] = useSearchParams()
-  orderFromParams =
-    match isLowestFirst(readSearchParam(params, "order"))
-      | true => LowestFirst
-      | false => HighestFirst
+  orderFromParams = parseRankingOrder(readSearchParam(params, "order"))
   [order, setOrder] = useState(Option.getOrElse(Option.fromNullishOr(initialOrder), () => orderFromParams))
   changeOrder = (nextOrder: RankingOrder) =>
     setOrder(nextOrder)
     value =
-      match isLowestFirst(nextOrder)
-        | true => "lowest-first"
-        | false => ""
+      match nextOrder
+        | LowestFirst => "lowest-first"
+        | HighestFirst => ""
     => setSearchParams((previous: URLSearchParams) => updateSearchParam(previous, "order", value), { replace: true })
   => { order, changeOrder }
 
@@ -40,17 +37,13 @@ export CountryRanking = (props: CountryRankingProps) =>
   { order, changeOrder } = useRankingOrder(props.initialOrder)
   countries = Option.getOrElse(Option.fromNullishOr(props.countries), () => [])
   displayedCountries = useMemo(() => props.sortCountries(countries, order), [countries, order, props.sortCountries])
-  rankNumberOrder =
-    match isLowestFirst(order)
-      | true => "lowest-first"
-      | false => "highest-first"
   content =
     match displayedCountries.length #= 0
       | true => <p className="py-12 text-center text-sm font-semibold text-neutral-600">No countries available.</p>
       | false => <RankedCountriesList
         ariaLabel={props.title}
         countries={displayedCountries}
-        rankNumberOrder={rankNumberOrder}
+        order={order}
         rankTone={props.rankTone}
       />
   => <AppShell>

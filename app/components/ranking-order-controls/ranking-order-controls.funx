@@ -24,10 +24,8 @@ orderButtonClass = (selected: Boolean) =>
 
 export RankingOrderControls = (props: Partial<RankingOrderControlsProps>) =>
   active = Option.getOrElse(Option.fromNullishOr(props.order), () => Option.getOrElse(Option.fromNullishOr(props.currentOrder), () => HighestFirst))
-  isHighest =
-    match active
-      | HighestFirst => true
-      | LowestFirst => false
+  highestSelected = active #= HighestFirst
+  lowestSelected = active #= LowestFirst
   handleSelect = (nextOrder: RankingOrder) =>
     match Option.fromNullishOr(props.onOrderChange)
       | Some(change) => change(nextOrder)
@@ -35,16 +33,16 @@ export RankingOrderControls = (props: Partial<RankingOrderControlsProps>) =>
   => <div className="inline-flex gap-2 items-center" role="group" aria-label="Ranking order">
     <button
       type="button"
-      className={orderButtonClass(isHighest)}
-      aria-pressed={isHighest}
+      className={orderButtonClass(highestSelected)}
+      aria-pressed={highestSelected}
       onClick={() => handleSelect(HighestFirst)}
     >
       {getRankingOrderLabel(HighestFirst)}
     </button>
     <button
       type="button"
-      className={orderButtonClass(not isHighest)}
-      aria-pressed={not isHighest}
+      className={orderButtonClass(lowestSelected)}
+      aria-pressed={lowestSelected}
       onClick={() => handleSelect(LowestFirst)}
     >
       {getRankingOrderLabel(LowestFirst)}

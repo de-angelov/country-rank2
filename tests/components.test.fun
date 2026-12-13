@@ -4,6 +4,7 @@ import React from "react"
 import { renderToString } from "react-dom/server"
 import { CountryCard, getCountryCardFlagImageUrl } from "../app/components/country-card/country-card.funx"
 import { RankedCountriesList, getDisplayedRankNumber } from "../app/components/ranked-countries-list/ranked-countries-list.funx"
+import { HighestFirst, LowestFirst } from "../app/countries/ranking.fun"
 
 sampleCountry = {
   code: "JP"
@@ -90,6 +91,7 @@ rankedCountriesListSuite = describe("RankedCountriesList component", () =>
     html = renderToString(React.createElement(RankedCountriesList, {
       ariaLabel: "Top Liked Countries"
       countries
+      order: HighestFirst
       rankTone: "like"
     }))
     expect(html).toContain("<ol class=\"grid list-none gap-5 p-0\" aria-label=\"Top Liked Countries\">")
@@ -104,6 +106,7 @@ rankedCountriesListSuite = describe("RankedCountriesList component", () =>
     html = renderToString(React.createElement(RankedCountriesList, {
       ariaLabel: "Top Disliked Countries"
       countries
+      order: HighestFirst
       rankTone: "dislike"
     }))
     => expect(html).toContain("bg-vote-dislike")
@@ -112,36 +115,36 @@ rankedCountriesListSuite = describe("RankedCountriesList component", () =>
   it("calculates displayed rank numbers correctly with getDisplayedRankNumber", () =>
     expect(getDisplayedRankNumber({
       index: 0
-      order: "highest-first"
+      order: HighestFirst
       total: 10
     })).toBe(1)
     expect(getDisplayedRankNumber({
       index: 4
-      order: "highest-first"
+      order: HighestFirst
       total: 10
     })).toBe(5)
     expect(getDisplayedRankNumber({
       index: 0
-      order: "lowest-first"
+      order: LowestFirst
       total: 10
     })).toBe(10)
     expect(getDisplayedRankNumber({
       index: 9
-      order: "lowest-first"
+      order: LowestFirst
       total: 10
     })).toBe(1)
     => expect(getDisplayedRankNumber({
       index: 0
-      order: { _tag: "LowestFirst" }
+      order: LowestFirst
       total: 10
     })).toBe(10)
   )
 
-  it("inverts rank numbers when rankNumberOrder is lowest-first", () =>
+  it("inverts rank numbers when order is lowest-first", () =>
     html = renderToString(React.createElement(RankedCountriesList, {
       ariaLabel: "Countries Ranked"
       countries
-      rankNumberOrder: "lowest-first"
+      order: LowestFirst
       rankTone: "like"
     }))
     expect(html).toContain("aria-label=\"Rank 2\"")
@@ -152,6 +155,7 @@ rankedCountriesListSuite = describe("RankedCountriesList component", () =>
     html = renderToString(React.createElement(RankedCountriesList, {
       ariaLabel: "Countries"
       countries
+      order: HighestFirst
       rankTone: "like"
     }))
     matchesUp = html.match(RegExp("id=\"country-card-thumbs-up\"", "g"))

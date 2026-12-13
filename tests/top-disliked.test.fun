@@ -4,7 +4,7 @@ import React from "react"
 import { renderToString } from "react-dom/server"
 import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router"
 import type { Country } from "../app/countries/country.fun"
-import { HighestFirst, LowestFirst, isLowestFirst, sortCountriesByDislikes } from "../app/countries/ranking.fun"
+import { HighestFirst, LowestFirst, parseRankingOrder, sortCountriesByDislikes } from "../app/countries/ranking.fun"
 import { readTopDislikedCountries, loadTopDislikedRouteData, loader } from "../app/routes/top-disliked/top-disliked.server.fun"
 import TopDislikedDefault, { TopDisliked } from "../app/routes/top-disliked/top-disliked.funx"
 
@@ -49,7 +49,7 @@ mockCountries: Array<Country> = [
 
 topDislikedSortingHelpersSuite = describe("top-disliked sorting helpers", () =>
   it("sortCountriesByDislikes sorts highest dislikes first and breaks ties alphabetically by name", () =>
-    sorted = sortCountriesByDislikes(mockCountries, "highest-first")
+    sorted = sortCountriesByDislikes(mockCountries, HighestFirst)
     expect(Array.map(sorted, (c) => c.code)).toEqual(["JP", "BR", "CA", "IS"])
     expect(Array.getUnsafe(sorted, 0).dislikes).toBe(80)
     expect(Array.getUnsafe(sorted, 1).name).toBe("Brazil")
@@ -58,7 +58,7 @@ topDislikedSortingHelpersSuite = describe("top-disliked sorting helpers", () =>
   )
 
   it("sortCountriesByDislikes inverts descending order so lowest dislikes come first", () =>
-    sorted = sortCountriesByDislikes(mockCountries, "lowest-first")
+    sorted = sortCountriesByDislikes(mockCountries, LowestFirst)
     expect(Array.map(sorted, (c) => c.code)).toEqual(["IS", "CA", "BR", "JP"])
     expect(Array.getUnsafe(sorted, 0).dislikes).toBe(5)
     expect(Array.getUnsafe(sorted, 1).name).toBe("Canada")
@@ -69,25 +69,25 @@ topDislikedSortingHelpersSuite = describe("top-disliked sorting helpers", () =>
   it("sortCountriesByDislikes defaults to highest-first when order is omitted or highest-first", () =>
     defaultSorted = sortCountriesByDislikes(mockCountries)
     expect(Array.map(defaultSorted, (c) => c.code)).toEqual(["JP", "BR", "CA", "IS"])
-    highestStrSorted = sortCountriesByDislikes(mockCountries, "highest-first")
+    highestStrSorted = sortCountriesByDislikes(mockCountries, HighestFirst)
     expect(Array.map(highestStrSorted, (c) => c.code)).toEqual(["JP", "BR", "CA", "IS"])
     highestVariantSorted = sortCountriesByDislikes(mockCountries, HighestFirst)
     => expect(Array.map(highestVariantSorted, (c) => c.code)).toEqual(["JP", "BR", "CA", "IS"])
   )
 
   it("sortCountriesByDislikes sorts lowest-first when order is lowest-first string or variant", () =>
-    lowestStrSorted = sortCountriesByDislikes(mockCountries, "lowest-first")
+    lowestStrSorted = sortCountriesByDislikes(mockCountries, LowestFirst)
     expect(Array.map(lowestStrSorted, (c) => c.code)).toEqual(["IS", "CA", "BR", "JP"])
     lowestVariantSorted = sortCountriesByDislikes(mockCountries, LowestFirst)
     => expect(Array.map(lowestVariantSorted, (c) => c.code)).toEqual(["IS", "CA", "BR", "JP"])
   )
 
-  => it("isLowestFirst helper correctly discriminates order values", () =>
-    expect(isLowestFirst()).toBe(false)
-    expect(isLowestFirst("highest-first")).toBe(false)
-    expect(isLowestFirst(HighestFirst)).toBe(false)
-    expect(isLowestFirst("lowest-first")).toBe(true)
-    => expect(isLowestFirst(LowestFirst)).toBe(true)
+  => it("parseRankingOrder turns untrusted values into the ranking state", () =>
+    expect(parseRankingOrder()._tag).toBe("HighestFirst")
+    expect(parseRankingOrder("highest-first")._tag).toBe("HighestFirst")
+    expect(parseRankingOrder(HighestFirst)._tag).toBe("HighestFirst")
+    expect(parseRankingOrder("lowest-first")._tag).toBe("LowestFirst")
+    => expect(parseRankingOrder(LowestFirst)._tag).toBe("LowestFirst")
   )
 )
 

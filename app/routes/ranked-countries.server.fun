@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import type { CountrySorter } from "../countries/ranking.fun"
+import { parseRankingOrder, type CountrySorter } from "../countries/ranking.fun"
 import { readCountriesWithVoteTotals, type CountryVoteTotalsOptions } from "../countries/redis-totals.server.fun"
 
 export schema RankedCountriesOptions = Partial<CountryVoteTotalsOptions & { order: Unknown }>
@@ -7,7 +7,7 @@ schema RankingLoaderArgs = Partial<{ request: { url: String } }>
 
 export readRankedCountries = (sort: CountrySorter, options: RankedCountriesOptions) =>
   readCountriesWithVoteTotals(options)
-  |> Effect.map((countries) => sort(countries, options.order))
+  |> Effect.map((countries) => sort(countries, parseRankingOrder(options.order)))
 
 export loadRankedCountries = (sort: CountrySorter, options: RankedCountriesOptions) =>
   readRankedCountries(sort, options)

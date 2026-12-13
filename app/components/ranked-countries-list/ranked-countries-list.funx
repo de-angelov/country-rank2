@@ -1,44 +1,39 @@
-import { Option } from "effect"
 import { Country } from "../../countries/country.fun"
 import { cn } from "../../lib/utils.fun"
 import { CountryCard, CountryCardVoteIconSprite } from "../country-card/country-card.funx"
+import { HighestFirst, LowestFirst, type RankingOrder } from "../../countries/ranking.fun"
 
 export schema RankedCountriesListProps = {
   ariaLabel: String
   countries: Array<Country>
-  rankNumberOrder: String = "highest-first"
+  order: RankingOrder
   rankTone: String
 }
 
 export schema RankNumberInput = {
   index: Number
-  order: Unknown = "highest-first"
+  order: RankingOrder
   total: Number
 }
 
 export getDisplayedRankNumber = ({ index, order, total }: RankNumberInput) =>
-  isLowest = match order
-    | "lowest-first" => true
-    | LowestFirst => true
-    | _ => false
-  => match isLowest
-    | true => total - index
-    | false => index + 1
+  match order
+    | LowestFirst => total - index
+    | HighestFirst => index + 1
 
-export RankedCountriesList = ({ ariaLabel, countries, rankNumberOrder, rankTone }: SchemaInput<RankedCountriesListProps>) =>
+export RankedCountriesList = ({ ariaLabel, countries, order, rankTone }: SchemaInput<RankedCountriesListProps>) =>
   rankToneClass = match rankTone
     | "dislike" => "bg-vote-dislike"
     | _ => "bg-vote-like"
-  rankOrder = Option.getOrElse(Option.fromNullishOr(rankNumberOrder), () => "highest-first")
   => <>
     <CountryCardVoteIconSprite />
     <ol className="grid list-none gap-5 p-0" aria-label={ariaLabel}>
       {countries |> Array.map((country, index) => <li className="grid gap-2 sm:grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)] sm:items-stretch sm:gap-4 lg:grid-cols-[minmax(12rem,14rem)_minmax(0,1fr)]" key={country.code}>
           <div
             className={cn("flex min-h-14 min-w-[4.5rem] items-center justify-center whitespace-nowrap rounded-base border-2 border-border px-4 py-2 text-7xl font-heading leading-none text-main-foreground shadow-shadow sm:h-full sm:min-h-full sm:px-4 sm:py-4", rankToneClass)}
-            aria-label={"Rank " + getDisplayedRankNumber({ index: index, order: rankOrder, total: countries.length })}
+            aria-label={"Rank " + getDisplayedRankNumber({ index: index, order: order, total: countries.length })}
           >
-            {getDisplayedRankNumber({ index: index, order: rankOrder, total: countries.length })}
+            {getDisplayedRankNumber({ index: index, order: order, total: countries.length })}
           </div>
           <CountryCard country={country} className="" includeVoteIconSprite={false} />
         </li>)}
