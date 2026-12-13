@@ -1,4 +1,4 @@
-import { Effect, Fiber, Function, Option } from "effect"
+import { Effect, Function, Option } from "effect"
 import { useEffect, useEffectEvent, useState } from "react"
 import { useLocation, useNavigationType, useSearchParams } from "react-router"
 import { readSearchParam, updateSearchParam } from "../../lib/search-params.fun"
@@ -69,11 +69,10 @@ export useCountrySearch = (initialSearch: Option<String>) =>
     match current.editing
       | false => Function.constVoid()
       | true =>
-          debounce =
-            Effect.sleep(SEARCH_DEBOUNCE_MS)
-            |> andThen(Effect.sync(() => commitSearch(current.locationKey, current.input)))
-          fiber = Effect.runFork(debounce)
-          => () => Effect.runSync(Fiber.interrupt(fiber))
+          commitSearch(current.locationKey, current.input)
+          |>> sync
+          |> delay(SEARCH_DEBOUNCE_MS)
+          |> Effect.runCallback
   useEffect(scheduleSearch, [current.editing, current.locationKey, current.input])
 
   query =
