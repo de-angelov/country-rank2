@@ -3,7 +3,6 @@ import { cn } from "../../lib/utils.fun"
 import { Button } from "../ui/button.funx"
 import { Card } from "../ui/card.funx"
 import { Progress } from "../ui/progress.funx"
-import { withDefaults } from "funkscript/runtime"
 
 export schema CountryCardProps = {
   country: Country
@@ -67,9 +66,8 @@ export schema CountryFlagInput = {
 export getCountryCardFlagImageUrl = ({ flagImageUrl }: CountryFlagInput): String => flagImageUrl
 
 export CountryCard = (props: SchemaInput<CountryCardProps>) =>
-  resolved = withDefaults({ className: "", includeVoteIconSprite: true })(props)
-  country = resolved.country
-  className = resolved.className
+  country = props.country
+  className = props.className
   likeCount = country.likes["toLocaleString"]("en-US")
   dislikeCount = country.dislikes["toLocaleString"]("en-US")
   totalVotes = country.likes + country.dislikes
@@ -86,7 +84,7 @@ export CountryCard = (props: SchemaInput<CountryCardProps>) =>
     | true => 0
     | false => 100 - roundedLikeRatio
 
-  sprite = match resolved.includeVoteIconSprite
+  sprite = match props.includeVoteIconSprite
     | true => <CountryCardVoteIconSprite />
     | false => <></>
 
