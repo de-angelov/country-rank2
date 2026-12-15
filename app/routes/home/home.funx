@@ -29,7 +29,7 @@ export filterCountriesByName = (countries: Array<Country>, searchQuery: String):
         countries
         |> filter((country) =>
           country.name
-          |> String.toLowerCase
+          |> toLowerCase
           |> includes(query)
         )
 

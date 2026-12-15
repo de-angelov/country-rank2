@@ -4,7 +4,7 @@ import { countryFixtures } from "../countries/fixtures.fun"
 import { VoteTotals, incrementCountryVoteTotal } from "../votes/storage.server.fun"
 import type { VoteKind } from "../votes/storage.server.fun"
 
-supportedCountryCodes = countryFixtures |> Array.map((country) => country.code |> String.toUpperCase)
+supportedCountryCodes = countryFixtures |> Array.map((country) => country.code |> toUpperCase)
 
 readField = (payload: Object, primary: String, fallback: String): Unknown =>
   primaryVal: Unknown = Reflect.get(payload, primary)
@@ -67,7 +67,7 @@ export validateVoteRequest = (payload: Object): VoteValidationResult =>
   rawPrimaryVote: Unknown = readField(payload, "voteType", "voteKind")
   kindVal: Unknown = Reflect.get(payload, "kind")
   rawVoteType: Unknown = Option.getOrElse(Option.fromNullishOr(rawPrimaryVote), () => kindVal)
-  countryCode = Option.getOrElse(Option.map(Schema.decodeUnknownOption(Schema.String)(rawCountryCode), (value) => value |> String.trim |> String.toUpperCase), () => "")
+  countryCode = Option.getOrElse(Option.map(Schema.decodeUnknownOption(Schema.String)(rawCountryCode), (value) => value |> trim |> toUpperCase), () => "")
   validCountry = supportedCountryCodes |> Array.contains(countryCode)
   vote = normalizeVote(rawVoteType)
   fieldErrors = match (validCountry, vote)
@@ -118,7 +118,7 @@ readFormBody = (request: Request) =>
 
 export readVoteRequestPayload = (request: Request) =>
   contentType = Option.getOrElse(Option.fromNullishOr(request.headers.get("content-type")), () => "")
-  reading = match contentType |> String.includes("application/json")
+  reading = match contentType |> includes("application/json")
     | true => readJsonBody(request)
     | false => readFormBody(request)
   => Effect.runPromise(reading)

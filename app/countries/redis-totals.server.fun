@@ -18,9 +18,7 @@ export schema CountryVoteTotalsOptions = {
 }
 
 export resolveOptions = (rawOptions: Partial<CountryVoteTotalsOptions> = {}) =>
-  options = match Option.fromUndefinedOr(rawOptions)
-    | Some(opts) => opts
-    | None => {}
+  options = rawOptions
   readTotals = match Option.fromNullishOr(options.readTotals)
     | Some(customReadTotals) => customReadTotals
     | None => readAllCountryVoteTotals
@@ -40,7 +38,7 @@ export logRedisTotalsError = (err: Unknown, customLogger: LoggerLike | Applicati
   => customLogger.error({ cause: err }, "Failed to read country vote totals from Redis; falling back to zero totals")
 
 export mergeCountriesWithVoteTotals = (countries: Array<Country>, totalsByCountry: VoteTotalsByCountry): Array<Country> =>
-  countries |> Array.map((country) =>
+  countries |> map((country) =>
     voteTotals = Option.fromNullishOr(totalsByCountry.get(country.code))
     totals = match voteTotals
       | Some(value) => value
@@ -50,19 +48,15 @@ export mergeCountriesWithVoteTotals = (countries: Array<Country>, totalsByCountr
   )
 
 export createFallbackCountries = (countries: Array<Country>): Array<Country> =>
-  countries |> Array.map((country) => { ...country, likes: 0, dislikes: 0 })
+  countries |> map((country) => { ...country, likes: 0, dislikes: 0 })
 
 export readCountriesWithVoteTotals = (options: Partial<CountryVoteTotalsOptions> = {}) =>
-  effect {
-    resolved = resolveOptions(options)
-    readTotalsFn = resolved.readTotals
-    totalsEffect = readTotalsFn()
-    countries <- totalsEffect |> Effect.match({
-      onFailure: (failure) =>
-        _ = logRedisTotalsError(failure, resolved.logger)
-        => createFallbackCountries(resolved.fixtures)
-      ,
-      onSuccess: (totals) => mergeCountriesWithVoteTotals(resolved.fixtures, totals)
-    })
-    => countries
-  }
+  resolved = resolveOptions(options)
+  readTotalsFn = resolved.readTotals
+  => readTotalsFn() |> Effect.match({
+    onFailure: (failure) =>
+      _ = logRedisTotalsError(failure, resolved.logger)
+      => createFallbackCountries(resolved.fixtures)
+    ,
+    onSuccess: (totals) => mergeCountriesWithVoteTotals(resolved.fixtures, totals)
+  })

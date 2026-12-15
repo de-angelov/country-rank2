@@ -11,7 +11,7 @@ export schema CountryCardProps = {
 }
 
 export schema VoteIconProps = {
-  voteType: String
+  voteType: "like" | "dislike"
 }
 
 export CountryCardVoteIconSprite = () =>
@@ -49,7 +49,7 @@ export CountryCardVoteIconSprite = () =>
 export CountryCardVoteIcon = ({ voteType }: VoteIconProps) =>
   symbolId = match voteType
     | "dislike" => "country-card-thumbs-down"
-    | _ => "country-card-thumbs-up"
+    | "like" => "country-card-thumbs-up"
   => <svg
     aria-hidden="true"
     className="size-4 shrink-0"

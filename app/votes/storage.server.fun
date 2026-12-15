@@ -31,7 +31,7 @@ export getRedisVoteStorageConfig = (env: NodeJS.ProcessEnv = processEnvironment)
   getRedisConfig(env, "REDIS_URL must be set to read or write vote totals.")
 
 export validateCountryCode = (countryCode: String) =>
-  normalized = countryCode |> String.trim |> String.toUpperCase
+  normalized = countryCode |> trim |> toUpperCase
   => match RegExp("^[A-Z][A-Z]$").test(normalized)
     | true => Effect.succeed(normalized)
     | _ => Effect.fail({ code: "invalid_country_code", message: "Country code must be a two-letter ISO country code.", countryCode: countryCode })
@@ -39,15 +39,13 @@ export validateCountryCode = (countryCode: String) =>
 export voteTotalsKey = (voteKind: VoteKind) =>
   match voteKind
     | "like" => "country:votes:likes"
-    | _ => "country:votes:dislikes"
+    | "dislike" => "country:votes:dislikes"
 
 export createDefaultRedisVoteClient = (config: RedisVoteStorageConfig): RedisVoteClient =>
   createDefaultRedisClient(config)
 
 export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {}) =>
-  opts = match Option.fromUndefinedOr(options)
-    | Some(o) => o
-    | None => {}
+  opts = options
   clientFactory = match Option.fromNullishOr(opts.clientFactory)
     | Some(factory) => factory
     | None => createDefaultRedisVoteClient
@@ -96,15 +94,11 @@ export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {})
       client <- getClient()
       likesByCountry <- runRedis(() => client.hGetAll(voteTotalsKey("like")), "Failed to read country vote totals from Redis.")
       dislikesByCountry <- runRedis(() => client.hGetAll(voteTotalsKey("dislike")), "Failed to read country vote totals from Redis.")
-      likes = match Option.fromNullishOr(likesByCountry)
-        | Some(l) => l
-        | None => {}
-      dislikes = match Option.fromNullishOr(dislikesByCountry)
-        | Some(d) => d
-        | None => {}
+      likes = likesByCountry
+      dislikes = dislikesByCountry
       allKeys = Array.appendAll(Record.keys(likes), Record.keys(dislikes))
       countryCodes = Array.dedupe(allKeys)
-      entries = countryCodes |> Array.map((code) => [code, {
+      entries = countryCodes |> map((code) => [code, {
         countryCode: code,
         likes: parseVoteCount(likes[code]),
         dislikes: parseVoteCount(dislikes[code])

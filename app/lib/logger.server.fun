@@ -94,7 +94,7 @@ export getLogLevel = (env: NodeJS.ProcessEnv = processEnvironment): SupportedLog
   rawEnv = Option.getOrElse(Option.fromNullishOr(env), () => processEnvironment)
   rawLevel = rawEnv[logLevelEnvVar]
   configuredLevel = match rawLevel
-    | Some(level) => level |> String.trim |> String.toLowerCase
+    | Some(level) => level |> trim |> toLowerCase
     | None => ""
   match configuredLevel
     | "trace" => "trace"
@@ -107,9 +107,7 @@ export getLogLevel = (env: NodeJS.ProcessEnv = processEnvironment): SupportedLog
     | _ => defaultLogLevel
 
 export createApplicationLogger = (options: Partial<CreateApplicationLoggerOptions> = {}) =>
-  opts = match Option.fromUndefinedOr(options)
-    | Some(o) => o
-    | None => {}
+  opts = options
   config = {
     level: getLogLevel(opts.env),
     redact: {

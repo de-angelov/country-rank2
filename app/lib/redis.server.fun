@@ -35,7 +35,7 @@ export schema RedisClientProviderOptions<Client> = {
 
 export resolveRedisUrl = (env: NodeJS.ProcessEnv = processEnvironment) =>
   variables = Option.getOrElse(Option.fromNullishOr(env), () => processEnvironment)
-  url = Option.map(variables[redisUrlEnvVar], (value) => value |> String.trim)
+  url = Option.map(variables[redisUrlEnvVar], (value) => value |> trim)
   nonEmpty = Option.filter(url, (value) => value.length #! 0)
   => nonEmpty
 

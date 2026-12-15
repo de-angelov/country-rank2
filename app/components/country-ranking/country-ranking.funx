@@ -16,7 +16,7 @@ export schema RankingPageProps = Partial<{
 schema CountryRankingProps = RankingPageProps & {
   title: String
   description: String
-  rankTone: String
+  rankTone: "like" | "dislike"
   sortCountries: CountrySorter
 }
 
