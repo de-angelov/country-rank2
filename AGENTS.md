@@ -81,7 +81,38 @@ export CountryCard = (props: CountryCardProps) =>
 
 ---
 
-## 3. Verification Protocol
+## 3. Pipeline-First Style ("think in pipes")
+
+Design functions as data flow: start from the input shape, list the transformations, then encode them as pipeline stages. Keep stages small and pure, and lift into `Effect` only where effects are real.
+
+### When to pipe
+
+- Use `|>` for a linear flow of values. Read the stages in execution order.
+- Use `|>>` when the next stage takes a thunk (for example `commit() |>> sync`).
+- Use an `effect { ... }` block only when later steps need several earlier bindings, or when sequencing resources/errors is genuinely clearer. Do not wrap a single expression in an effect block.
+- Avoid ceremonial pipes: a one-stage `x |> f` should be `f(x)` unless the stage needs a placeholder (`x |> add(1, _)`).
+
+### Bare vs qualified stages
+
+- Bare stages when the receiver type proves the companion: `name |> trim |> toLowerCase`, `countries |> map(render)`, `value |> filter(predicate)`.
+- Qualify when the receiver is `Unknown`/a union or the compiler reports ambiguity: `Array.map`, `Effect.map`, `Option.map`, `Order.mapInput`, `Schema.decodeUnknownOption`.
+- Let `npx funscript check app/` decide: a `map is ambiguous` diagnostic means qualify or narrow the receiver; do not add `as` casts.
+
+### Railway-oriented effects
+
+- `map` for pure success transformations, `flatMap` when the next stage returns an `Effect`/`Result`, `mapError` at a domain boundary, and `catchTag`/`match` for specific recovery. Let unrelated failures propagate.
+- Keep `Effect.runPromise`/`Effect.runCallback` at exactly one edge: React Router actions/loaders, entry modules, or a React effect cleanup boundary. Never run an Effect inside an `effect { ... }` block or a component render.
+- Return `Effect` from helpers and compose; decode untrusted input once at the boundary with `Schema`.
+
+### Keep it flat
+
+- No nested `match`: compute bindings first, or use tuple matches and `when` guards.
+- Match finite unions exhaustively; do not fall through with `_` for known variants.
+- Extract a named helper instead of building a long inline chain; name concepts the domain uses.
+
+---
+
+## 4. Verification Protocol
 
 Run targeted verification during development, and project-wide checks before committing:
 
@@ -94,4 +125,7 @@ npm test
 
 # 3. Verify production build:
 npm run build
+
+# 4. Scan for idiomatic-policy escapes (ts {}, js, etc.):
+npm run check:idiomatic
 ```
