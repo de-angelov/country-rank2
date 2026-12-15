@@ -1,6 +1,7 @@
 import { Array, Effect, Number, Option, Record, Schema } from "effect"
 import { env as processEnvironment } from "node:process"
-import { createDefaultRedisClient, createRedisClientProvider, getRedisConfig, redisUrlEnvVar } from "../lib/redis.server.fun"
+import { createDefaultRedisClient, createRedisClientProvider, getErrorCause, getRedisConfig, redisUrlEnvVar } from "../lib/redis.server.fun"
+import type { RedisConfigurationError, RedisConnectionFailure } from "../lib/redis.server.fun"
 
 export schema VoteKind = "like" | "dislike"
 
@@ -60,16 +61,11 @@ export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {})
   runRedis = <T>(tryFn: () => Promise<T>, message: String) =>
     Effect.mapError(
       Effect.tryPromise(tryFn),
-      (cause: Unknown) =>
-        causeRecord = Schema.decodeUnknownOption(Schema.Struct({ cause: Schema.Unknown }))(cause)
-        actualCause = match causeRecord
-          | Some(rec) => rec.cause
-          | None => cause
-        => ({
-          code: "redis_command_failed",
-          message: message,
-          cause: actualCause
-        })
+      (cause: Unknown) => ({
+        code: "redis_command_failed",
+        message: message,
+        cause: getErrorCause(cause)
+      })
     )
 
   parseVoteCount = (rawCount: Option<String>) =>

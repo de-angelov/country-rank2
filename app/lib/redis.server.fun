@@ -20,6 +20,12 @@ export schema RedisConnectionFailure = {
 }
 export schema RedisConnectionError = RedisConfigurationError | RedisConnectionFailure
 
+export getErrorCause = (err: Unknown): Unknown =>
+  causeRecord = Schema.decodeUnknownOption(Schema.Struct({ cause: Schema.Unknown }))(err)
+  => match causeRecord
+    | Some(rec) => rec.cause
+    | None => err
+
 export schema RedisConnectableClient = {
   connect: () => Promise<Unknown>
 }
@@ -51,16 +57,11 @@ export createDefaultRedisClient = (config: RedisConfig) =>
 
 export createRedisClientProvider = <Client extends RedisConnectableClient>(options: RedisClientProviderOptions<Client>) =>
   cachedClient: Ref<Option<Client>> = Ref.makeUnsafe(Option.none())
-  toConnectionError = (err: Unknown) =>
-    causeRecord = Schema.decodeUnknownOption(Schema.Struct({ cause: Schema.Unknown }))(err)
-    actualCause = match causeRecord
-      | Some(rec) => rec.cause
-      | None => err
-    => {
-      code: "redis_connection_failed",
-      message: options.connectionFailureMessage,
-      cause: actualCause
-    }
+  toConnectionError = (err: Unknown) => ({
+    code: "redis_connection_failed",
+    message: options.connectionFailureMessage,
+    cause: getErrorCause(err)
+  })
 
   connectClient = (config: RedisConfig) =>
     effect {

@@ -8,6 +8,6 @@ export schema Country = {
   dislikes: Number
 }
 
-export schema VoteKind =
+export schema VoteChoice =
   | Like
   | Dislike

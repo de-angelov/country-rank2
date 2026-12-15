@@ -239,8 +239,8 @@ voteActionRouteSuite = describe("vote action route", () =>
       })
     }))
 
-    => it("supports a Promise-returning storage adapter", () => Effect.runPromise(effect {
-      _ <- Effect.sync(() => vi.mocked(voteStorage.incrementCountryVoteTotal).mockReturnValue(Promise.resolve({
+    => it("supports an Effect-returning storage adapter", () => Effect.runPromise(effect {
+      _ <- Effect.sync(() => vi.mocked(voteStorage.incrementCountryVoteTotal).mockReturnValue(Effect.succeed({
         countryCode: "JP"
         likes: 2
         dislikes: 1
