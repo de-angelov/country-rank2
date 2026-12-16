@@ -23,7 +23,10 @@ schema CountryRankingProps = RankingPageProps & {
 useRankingOrder = (initialOrder: JSOptional<RankingOrder>) =>
   [params, setSearchParams] = useSearchParams()
   orderFromParams = parseRankingOrder(readSearchParam(params, "order"))
-  [order, setOrder] = useState(Option.getOrElse(Option.fromNullishOr(initialOrder), () => orderFromParams))
+  initialValue = initialOrder
+    |> Option.fromNullishOr
+    |> getOrElse(() => orderFromParams)
+  [order, setOrder] = useState(initialValue)
   changeOrder = (nextOrder: RankingOrder) =>
     setOrder(nextOrder)
     value =
@@ -35,7 +38,9 @@ useRankingOrder = (initialOrder: JSOptional<RankingOrder>) =>
 
 export CountryRanking = (props: CountryRankingProps) =>
   { order, changeOrder } = useRankingOrder(props.initialOrder)
-  countries = Option.getOrElse(Option.fromNullishOr(props.countries), () => [])
+  countries = props.countries
+    |> Option.fromNullishOr
+    |> getOrElse(() => [])
   displayedCountries = useMemo(() => props.sortCountries(countries, order), [countries, order, props.sortCountries])
   content =
     match displayedCountries.length #= 0

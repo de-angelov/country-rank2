@@ -98,6 +98,37 @@ Design functions as data flow: start from the input shape, list the transformati
 - Qualify when the receiver is `Unknown`/a union or the compiler reports ambiguity: `Array.map`, `Effect.map`, `Option.map`, `Order.mapInput`, `Schema.decodeUnknownOption`.
 - Let `npx funscript check app/` decide: a `map is ambiguous` diagnostic means qualify or narrow the receiver; do not add `as` casts.
 
+### Options and nested calls
+
+When a value is transformed through several `Option` operations, write the flow as a pipeline instead of nesting calls. The pipeline preference is about how calls are composed; keep the API operation whose semantics fit the value and callback return type (`flatMap` for an `Option`-returning callback, `map` for a plain value).
+
+```fun
+// Avoid: nesting hides the order of the transformations.
+resolved = Option.getOrElse(Option.fromNullishOr(input), () => fallback)
+
+// Prefer: nullable input -> Option -> fallback value.
+resolved = input
+  |> Option.fromNullishOr
+  |> getOrElse(() => fallback)
+
+// Avoid: nesting an Option-producing lookup inside another Option call.
+country = Option.flatMap(findCountry(code), (country) => Option.fromNullishOr(country.flag))
+
+// Prefer: each Option transformation is visible in execution order.
+country = code
+  |> findCountry
+  |> flatMap((country) => Option.fromNullishOr(country.flag))
+```
+
+The same rule applies when an Option operation is buried inside a larger expression: pull out a named binding and pipe its transformations. Keep a call nested when it is simply an argument or callback required by an API (for example, the fallback callback passed to `getOrElse`); do not force a pipeline through unrelated arguments. A callback can have its own pipeline when it transforms its input.
+
+```funx
+// Prefer a pipeline inside the callback; the hook itself remains a normal call.
+displayed = useMemo(() => countries |> sortCountries(order), [countries, order])
+```
+
+Pipeline style is a repository convention, not a compiler-enforced rule. During review, look for nested `Option.map`/`Option.flatMap`/`Option.getOrElse` calls and direct calls that chain multiple transformations, and rewrite those flows as pipelines where the input type is known.
+
 ### Railway-oriented effects
 
 - `map` for pure success transformations, `flatMap` when the next stage returns an `Effect`/`Result`, `mapError` at a domain boundary, and `catchTag`/`match` for specific recovery. Let unrelated failures propagate.

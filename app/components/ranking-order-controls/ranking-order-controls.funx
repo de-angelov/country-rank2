@@ -23,7 +23,10 @@ orderButtonClass = (selected: Boolean) =>
   => baseClass + " " + colors
 
 export RankingOrderControls = (props: Partial<RankingOrderControlsProps>) =>
-  active = Option.getOrElse(Option.fromNullishOr(props.order), () => Option.getOrElse(Option.fromNullishOr(props.currentOrder), () => HighestFirst))
+  active = props.order
+    |> Option.fromNullishOr
+    |> orElse(() => Option.fromNullishOr(props.currentOrder))
+    |> getOrElse(() => HighestFirst)
   highestSelected = active #= HighestFirst
   lowestSelected = active #= LowestFirst
   handleSelect = (nextOrder: RankingOrder) =>
