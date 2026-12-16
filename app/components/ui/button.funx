@@ -30,9 +30,13 @@ export buttonVariants = cva(
 )
 
 export Button = (props: HtmlProps<"button"> & VariantProps<typeof buttonVariants> & Partial<{ asChild: Boolean }>) =>
-  variant: VariantProps<typeof buttonVariants>["variant"] = Option.getOrElse(Option.fromNullishOr(props.variant), () => "default")
-  size: VariantProps<typeof buttonVariants>["size"] = Option.getOrElse(Option.fromNullishOr(props.size), () => "default")
-  className = Option.getOrElse(Option.fromNullishOr(props.className), () => "")
+  variantOption = props.variant |> Option.fromNullishOr
+  variant: VariantProps<typeof buttonVariants>["variant"] = Option.getOrElse(variantOption, () => "default")
+  sizeOption = props.size |> Option.fromNullishOr
+  size: VariantProps<typeof buttonVariants>["size"] = Option.getOrElse(sizeOption, () => "default")
+  className = props.className
+    |> Option.fromNullishOr
+    |> getOrElse(() => "")
   classes = cn(buttonVariants({ variant: variant, size: size, className: className }))
   => match props.asChild
     | true => <Slot data-slot="button" className={classes} {...props} />

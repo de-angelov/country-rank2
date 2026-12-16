@@ -36,8 +36,13 @@ export filterCountriesByName = (countries: Array<Country>, searchQuery: String):
 schema HomeProps = Partial<{ countries: Array<Country>, initialSearch: String }>
 
 export Home = (props: HomeProps) =>
-  { searchInput, setSearchInput, query } = useCountrySearch(Option.fromNullishOr(props.initialSearch))
-  countries = Option.getOrElse(Option.fromNullishOr(props.countries), () => [])
+  initialSearch = props.initialSearch
+    |> Option.fromNullishOr
+    |> useCountrySearch
+  { searchInput, setSearchInput, query } = initialSearch
+  countries = props.countries
+    |> Option.fromNullishOr
+    |> getOrElse(() => [])
   sortedCountries = useMemo(() => sortCountriesByDisplayName(countries), [countries])
   displayedCountries = useMemo(() => filterCountriesByName(sortedCountries, query), [sortedCountries, query])
 

@@ -9,4 +9,6 @@ export updateSearchParam = (previous: URLSearchParams, key: String, value: Strin
   => next
 
 export readSearchParam = (params: URLSearchParams, key: String): String =>
-  Option.getOrElse(Option.fromNullishOr(params.get(key)), () => "")
+  params.get(key)
+  |> Option.fromNullishOr
+  |> getOrElse(() => "")

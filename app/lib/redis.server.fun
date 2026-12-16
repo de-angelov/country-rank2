@@ -40,9 +40,12 @@ export schema RedisClientProviderOptions<Client> = {
 }
 
 export resolveRedisUrl = (env: NodeJS.ProcessEnv = processEnvironment) =>
-  variables = Option.getOrElse(Option.fromNullishOr(env), () => processEnvironment)
-  url = Option.map(variables[redisUrlEnvVar], (value) => value |> trim)
-  nonEmpty = Option.filter(url, (value) => value.length #! 0)
+  variables = env
+    |> Option.fromNullishOr
+    |> getOrElse(() => processEnvironment)
+  url = variables[redisUrlEnvVar]
+    |> Option.map((value) => value |> trim)
+  nonEmpty = url |> filter((value) => value.length #! 0)
   => nonEmpty
 
 export getRedisConfig = (env: NodeJS.ProcessEnv = processEnvironment, message: String = "REDIS_URL must be set to connect to Redis.") =>

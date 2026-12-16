@@ -34,15 +34,15 @@ emptyNormalizedPayload: NormalizedPayload = {
 }
 
 normalizePayload = (fields: VotePayload): NormalizedPayload => {
-  countryCode: Option.orElse(fields.countryCode, () => fields.code)
-  voteType: Option.orElse(fields.voteType, () => Option.orElse(fields.voteKind, () => fields.kind))
+  countryCode: fields.countryCode |> orElse(() => fields.code)
+  voteType: fields.voteType |> orElse(() => fields.voteKind |> orElse(() => fields.kind))
 }
 
 decodeVotePayload = (value: Unknown): NormalizedPayload =>
-  Option.getOrElse(
-    Option.map(Schema.decodeUnknownOption(VotePayload)(value), normalizePayload),
-    () => emptyNormalizedPayload
-  )
+  value
+  |> Schema.decodeUnknownOption(VotePayload)
+  |> map(normalizePayload)
+  |> getOrElse(() => emptyNormalizedPayload)
 
 export schema NormalizedVote = {
   voteType: VoteKind
@@ -70,18 +70,16 @@ toNormalizedVote = (kind: VoteKind): Option<NormalizedVote> =>
     | "dislike" => Option.some({ voteType: dislikeKind, voteKind: Dislike })
 
 normalizeVote = (value: Option<Unknown>): Option<NormalizedVote> =>
-  textValue = Option.flatMap(value, (raw) =>
-    Option.flatMap(Schema.decodeUnknownOption(Schema.String)(raw), (text) =>
-      parseVoteText(text)
-    )
-  )
-  tagValue = Option.flatMap(value, (raw) =>
-    Option.flatMap(Schema.decodeUnknownOption(Schema.Struct({ _tag: Schema.String }))(raw), (tagged) =>
-      parseVoteTag(tagged._tag)
-    )
-  )
-  voteType = Option.orElse(textValue, () => tagValue)
-  => Option.flatMap(voteType, toNormalizedVote)
+  textValue = value
+    |> flatMap((raw) => raw
+      |> Schema.decodeUnknownOption(Schema.String)
+      |> flatMap(parseVoteText))
+  tagValue = value
+    |> flatMap((raw) => raw
+      |> Schema.decodeUnknownOption(Schema.Struct({ _tag: Schema.String }))
+      |> flatMap((tagged) => parseVoteTag(tagged._tag)))
+  voteType = textValue |> orElse(() => tagValue)
+  => voteType |> flatMap(toNormalizedVote)
 
 export schema VoteValidationSuccess = {
   ok: true
@@ -104,13 +102,10 @@ export schema VoteValidationFailure = {
 export schema VoteValidationResult = VoteValidationSuccess | VoteValidationFailure
 
 validateNormalized = (payload: NormalizedPayload): VoteValidationResult =>
-  countryCode = Option.getOrElse(
-    Option.map(
-      Option.flatMap(payload.countryCode, (raw) => Schema.decodeUnknownOption(Schema.String)(raw)),
-      (value) => value |> trim |> toUpperCase
-    ),
-    () => ""
-  )
+  countryCode = payload.countryCode
+    |> flatMap((raw) => raw |> Schema.decodeUnknownOption(Schema.String))
+    |> map((value) => value |> trim |> toUpperCase)
+    |> getOrElse(() => "")
   validCountry = supportedCountryCodes |> Array.contains(countryCode)
   vote = normalizeVote(payload.voteType)
   fieldErrors = match (validCountry, vote)
@@ -130,9 +125,9 @@ export validateVoteRequest = (payload: Unknown): VoteValidationResult =>
   => validateNormalized(decodeVotePayload(payload))
 
 readFormOption = (form: FormData, key: String): Option<String> =>
-  Option.flatMap(Option.fromNullishOr(form.get(key)), (value) =>
-    Schema.decodeUnknownOption(Schema.String)(value)
-  )
+  form.get(key)
+  |> Option.fromNullishOr
+  |> flatMap((value) => value |> Schema.decodeUnknownOption(Schema.String))
 
 readJsonBody = (request: Request): Effect<NormalizedPayload> =>
   Effect.map(Effect.option(Effect.tryPromise(() => request.json())), (body) =>
@@ -157,18 +152,24 @@ readFormBody = (request: Request): Effect<NormalizedPayload> =>
   )
 
 export readVoteRequestPayload = (request: Request): Effect<NormalizedPayload> =>
-  contentType = Option.getOrElse(Option.fromNullishOr(request.headers.get("content-type")), () => "")
+  contentType = request.headers.get("content-type")
+    |> Option.fromNullishOr
+    |> getOrElse(() => "")
   => match contentType |> includes("application/json")
     | true => readJsonBody(request)
     | false => readFormBody(request)
 
 storageErrorResponse = (failure: Unknown) =>
-  record = Option.getOrElse(Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown))(failure), () => ({}))
+  record = failure
+    |> Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown))
+    |> getOrElse(() => ({}))
   readText = (key: String): Option<String> =>
-    Option.flatMap(Record.get(record, key), (value) => Schema.decodeUnknownOption(Schema.String)(value))
+    record
+    |> Record.get(_, key)
+    |> flatMap((value) => value |> Schema.decodeUnknownOption(Schema.String))
   statusCode = readText("code")
-  code = Option.getOrElse(statusCode, () => "redis_command_failed")
-  message = Option.getOrElse(readText("message"), () => "Failed to increment country vote total.")
+  code = statusCode |> getOrElse(() => "redis_command_failed")
+  message = readText("message") |> getOrElse(() => "Failed to increment country vote total.")
   status = match (code, statusCode)
     | ("invalid_country_code", _) => 400
     | ("missing_redis_config", Some(_)) => 503
@@ -204,5 +205,7 @@ export handleVoteRequest = (request: Request, incrementVote: typeof incrementCou
   => Effect.runPromise(result)
 
 export action = (args: Unknown) =>
-  request = Option.getOrElse(Schema.decodeUnknownOption(Schema.instanceOf(Request))(args), () => Schema.decodeUnknownSync(Schema.Struct({ request: Schema.instanceOf(Request) }))(args).request)
+  request = args
+    |> Schema.decodeUnknownOption(Schema.instanceOf(Request))
+    |> getOrElse(() => Schema.decodeUnknownSync(Schema.Struct({ request: Schema.instanceOf(Request) }))(args).request)
   => handleVoteRequest(request)

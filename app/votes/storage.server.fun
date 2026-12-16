@@ -47,10 +47,13 @@ export createDefaultRedisVoteClient = (config: RedisVoteStorageConfig): RedisVot
 
 export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {}) =>
   opts = options
-  clientFactory = match Option.fromNullishOr(opts.clientFactory)
+  clientFactoryOption = opts.clientFactory |> Option.fromNullishOr
+  clientFactory = match clientFactoryOption
     | Some(factory) => factory
     | None => createDefaultRedisVoteClient
-  resolvedEnv = Option.getOrElse(Option.fromNullishOr(opts.env), () => processEnvironment)
+  resolvedEnv = opts.env
+    |> Option.fromNullishOr
+    |> getOrElse(() => processEnvironment)
   getClient = createRedisClientProvider({
     env: resolvedEnv,
     clientFactory,
@@ -69,8 +72,9 @@ export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {})
     )
 
   parseVoteCount = (rawCount: Option<String>) =>
-    parsed = Option.map(rawCount, (str) => Option.getOrElse(Number.parse(str), () => 0))
-    => Option.getOrElse(parsed, () => 0)
+    rawCount
+    |> map((str) => str |> Number.parse |> getOrElse(() => 0))
+    |> getOrElse(() => 0)
 
   readCountryVoteTotals = (countryCode: String) =>
     effect {

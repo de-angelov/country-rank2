@@ -3,10 +3,12 @@ import * as ProgressPrimitive from "@radix-ui/react-progress"
 import { cn } from "../../lib/utils.fun"
 
 export Progress = (props: HtmlProps<"div"> & Partial<{ indicatorClassName: String, value: Number }>) =>
-  value = match Option.fromNullishOr(props.value)
+  valueOption = props.value |> Option.fromNullishOr
+  value = match valueOption
     | Some(v) => v
     | None => 0
-  indicatorClass = match Option.fromNullishOr(props.indicatorClassName)
+  indicatorClassOption = props.indicatorClassName |> Option.fromNullishOr
+  indicatorClass = match indicatorClassOption
     | Some(cls) => cls
     | None => ""
   => <ProgressPrimitive.Root

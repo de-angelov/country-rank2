@@ -7,7 +7,9 @@ otherParams = (params: URLSearchParams) =>
 
 export shouldRevalidate = (args: ShouldRevalidateFunctionArgs): Boolean =>
   { currentUrl, nextUrl } = args
-  submission = Option.isSome(Option.fromNullishOr(args.formMethod))
+  submission = args.formMethod
+    |> Option.fromNullishOr
+    |> Option.isSome
   samePage = currentUrl.origin #= nextUrl.origin and currentUrl.pathname #= nextUrl.pathname and currentUrl.hash #= nextUrl.hash
   queryChanged = JSON.stringify(currentUrl.searchParams.getAll("q")) #! JSON.stringify(nextUrl.searchParams.getAll("q"))
   onlySearchChanged = not submission and samePage and queryChanged and otherParams(currentUrl.searchParams) #= otherParams(nextUrl.searchParams)

@@ -19,13 +19,16 @@ export schema CountryVoteTotalsOptions = {
 
 export resolveOptions = (rawOptions: Partial<CountryVoteTotalsOptions> = {}) =>
   options = rawOptions
-  readTotals = match Option.fromNullishOr(options.readTotals)
+  readTotalsOption = options.readTotals |> Option.fromNullishOr
+  readTotals = match readTotalsOption
     | Some(customReadTotals) => customReadTotals
     | None => readAllCountryVoteTotals
-  fixtures = match Option.fromNullishOr(options.fixtures)
+  fixturesOption = options.fixtures |> Option.fromNullishOr
+  fixtures = match fixturesOption
     | Some(f) => f
     | None => countryFixtures
-  activeLogger = match Option.fromNullishOr(options.logger)
+  loggerOption = options.logger |> Option.fromNullishOr
+  activeLogger = match loggerOption
     | Some(l) => l
     | None => logger
   => {
@@ -39,7 +42,7 @@ export logRedisTotalsError = (err: Unknown, customLogger: LoggerLike | Applicati
 
 export mergeCountriesWithVoteTotals = (countries: Array<Country>, totalsByCountry: VoteTotalsByCountry): Array<Country> =>
   countries |> map((country) =>
-    voteTotals = Option.fromNullishOr(totalsByCountry.get(country.code))
+    voteTotals = totalsByCountry.get(country.code) |> Option.fromNullishOr
     totals = match voteTotals
       | Some(value) => value
       | None => { countryCode: country.code, likes: 0, dislikes: 0 }

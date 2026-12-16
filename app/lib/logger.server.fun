@@ -91,7 +91,9 @@ export schema CreateApplicationLoggerOptions = {
 }
 
 export getLogLevel = (env: NodeJS.ProcessEnv = processEnvironment): SupportedLogLevel =>
-  rawEnv = Option.getOrElse(Option.fromNullishOr(env), () => processEnvironment)
+  rawEnv = env
+    |> Option.fromNullishOr
+    |> getOrElse(() => processEnvironment)
   rawLevel = rawEnv[logLevelEnvVar]
   configuredLevel = match rawLevel
     | Some(level) => level |> trim |> toLowerCase
@@ -115,7 +117,9 @@ export createApplicationLogger = (options: Partial<CreateApplicationLoggerOption
       censor: redactedLogValue
     }
   }
-  => pino(config, Option.getOrUndefined(Option.fromNullishOr(opts.stream)))
+  => pino(config, opts.stream
+    |> Option.fromNullishOr
+    |> Option.getOrUndefined)
 
 mut defaultApplicationLogger: Option<PinoLogger> = Option.none()
 

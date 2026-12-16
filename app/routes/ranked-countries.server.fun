@@ -23,5 +23,7 @@ requestedOrder = (args: RankingLoaderArgs) =>
 
 export createRankingLoader = (sort: CountrySorter) =>
   (args: RankingLoaderArgs = {}, options: RankedCountriesOptions = {}) =>
-    order: Unknown = Option.getOrElse(requestedOrder(args), () => Option.getOrElse(Option.fromNullishOr(options.order), () => "highest-first"))
+    order: Unknown = requestedOrder(args)
+      |> orElse(() => options.order |> Option.fromNullishOr)
+      |> getOrElse(() => "highest-first")
     => loadRankedCountries(sort, { ...options, order: order })
