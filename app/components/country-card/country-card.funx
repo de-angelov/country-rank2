@@ -88,7 +88,7 @@ export CountryCard = (props: SchemaInput<CountryCardProps>) =>
     | true => <CountryCardVoteIconSprite />
     | false => <></>
 
-  ratioAriaLabel = country.name + " vote ratio: " + likeCount + " likes (" + roundedLikeRatio + "%) and " + dislikeCount + " dislikes (" + roundedDislikeRatio + "%)."
+  ratioAriaLabel = "{country.name} vote ratio: {likeCount} likes ({roundedLikeRatio}%) and {dislikeCount} dislikes ({roundedDislikeRatio}%)."
 
   => <>
     {sprite}

@@ -1,4 +1,4 @@
-import { Function, Option } from "effect"
+import { Function } from "effect"
 import { HighestFirst, LowestFirst, type RankingOrder } from "../../countries/ranking.fun"
 
 export getRankingOrderLabel = (order: RankingOrder) =>
@@ -24,16 +24,14 @@ orderButtonClass = (selected: Boolean) =>
 
 export RankingOrderControls = (props: Partial<RankingOrderControlsProps>) =>
   active = props.order
-    |> Option.fromNullishOr
-    |> orElse(() => props.currentOrder |> Option.fromNullishOr)
-    |> getOrElse(() => HighestFirst)
+    |> fromNullishOrElse(props.currentOrder)
+    |> fromNullishOrElse(HighestFirst)
   highestSelected = active #= HighestFirst
   lowestSelected = active #= LowestFirst
   handleSelect = (nextOrder: RankingOrder) =>
-    handler = props.onOrderChange |> Option.fromNullishOr
-    match handler
-      | Some(change) => change(nextOrder)
-      | None => Function.constVoid()
+    handler = props.onOrderChange
+      |> fromNullishOrElse((_next: RankingOrder) => Function.constVoid())
+    => handler(nextOrder)
   => <div className="inline-flex gap-2 items-center" role="group" aria-label="Ranking order">
     <button
       type="button"

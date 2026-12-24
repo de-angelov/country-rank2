@@ -3,7 +3,7 @@ import { readCountriesWithVoteTotals, type CountryVoteTotalsOptions } from "../.
 
 export loadHomeRouteData = (options: Partial<CountryVoteTotalsOptions> = {}) =>
   readCountriesWithVoteTotals(options)
-  |> Effect.map((countries) => { countries: countries })
+  |> map((countries) => { countries: countries })
   |> Effect.runPromise
 
 export loader = (_args: Unknown = {}) => loadHomeRouteData()

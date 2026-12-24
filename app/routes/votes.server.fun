@@ -5,7 +5,7 @@ import { countryFixtures } from "../countries/fixtures.fun"
 import { VoteTotals, incrementCountryVoteTotal } from "../votes/storage.server.fun"
 import type { VoteKind } from "../votes/storage.server.fun"
 
-supportedCountryCodes = countryFixtures |> Array.map((country) => country.code |> toUpperCase)
+supportedCountryCodes = countryFixtures |> map((country) => country.code |> toUpperCase)
 
 export schema VotePayload = {
   countryCode: Option<Unknown>
@@ -64,22 +64,20 @@ parseVoteTag = (tag: String): Option<VoteKind> =>
     | "Dislike" => Option.some(dislikeKind)
     | _ => Option.none()
 
-toNormalizedVote = (kind: VoteKind): Option<NormalizedVote> =>
+toNormalizedVote = (kind: VoteKind): NormalizedVote =>
   match kind
-    | "like" => Option.some({ voteType: likeKind, voteKind: Like })
-    | "dislike" => Option.some({ voteType: dislikeKind, voteKind: Dislike })
+    | "like" => { voteType: likeKind, voteKind: Like }
+    | "dislike" => { voteType: dislikeKind, voteKind: Dislike }
 
 normalizeVote = (value: Option<Unknown>): Option<NormalizedVote> =>
   textValue = value
-    |> flatMap((raw) => raw
-      |> Schema.decodeUnknownOption(Schema.String)
-      |> flatMap(parseVoteText))
+    |> flatMap((raw) => raw |> Schema.decodeUnknownOption(Schema.String))
+    |> flatMap(parseVoteText)
   tagValue = value
-    |> flatMap((raw) => raw
-      |> Schema.decodeUnknownOption(Schema.Struct({ _tag: Schema.String }))
-      |> flatMap((tagged) => parseVoteTag(tagged._tag)))
+    |> flatMap((raw) => raw |> Schema.decodeUnknownOption(Schema.Struct({ _tag: Schema.String })))
+    |> flatMap((tagged) => parseVoteTag(tagged._tag))
   voteType = textValue |> orElse(() => tagValue)
-  => voteType |> flatMap(toNormalizedVote)
+  => voteType |> map(toNormalizedVote)
 
 export schema VoteValidationSuccess = {
   ok: true
@@ -106,7 +104,7 @@ validateNormalized = (payload: NormalizedPayload): VoteValidationResult =>
     |> flatMap((raw) => raw |> Schema.decodeUnknownOption(Schema.String))
     |> map((value) => value |> trim |> toUpperCase)
     |> getOrElse(() => "")
-  validCountry = supportedCountryCodes |> Array.contains(countryCode)
+  validCountry = supportedCountryCodes |> contains(countryCode)
   vote = normalizeVote(payload.voteType)
   fieldErrors = match (validCountry, vote)
     | (false, None) => { countryCode: "Country code must match a supported country.", voteType: "Vote type must be like or dislike." }
@@ -129,32 +127,31 @@ readFormOption = (form: FormData, key: String): Option<String> =>
   |> Option.fromNullishOr
   |> flatMap((value) => value |> Schema.decodeUnknownOption(Schema.String))
 
-readJsonBody = (request: Request): Effect<NormalizedPayload> =>
-  Effect.map(Effect.option(Effect.tryPromise(() => request.json())), (body) =>
+readRequestBody = <Body>(read: () => Promise<Body>, parseBody: (body: Body) => NormalizedPayload): Effect<NormalizedPayload> =>
+  Effect.map(Effect.option(Effect.tryPromise(read)), (body) =>
     match body
-      | Some(value) => decodeVotePayload(value)
+      | Some(value) => parseBody(value)
       | None => emptyNormalizedPayload
   )
 
+decodeFormPayload = (form: FormData): NormalizedPayload =>
+  normalizePayload({
+    countryCode: readFormOption(form, "countryCode")
+    code: readFormOption(form, "code")
+    voteType: readFormOption(form, "voteType")
+    voteKind: readFormOption(form, "voteKind")
+    kind: readFormOption(form, "kind")
+  })
+
+readJsonBody = (request: Request): Effect<NormalizedPayload> =>
+  readRequestBody(() => request.json(), decodeVotePayload)
+
 readFormBody = (request: Request): Effect<NormalizedPayload> =>
-  Effect.map(Effect.option(Effect.tryPromise(() => request.formData())), (body) =>
-    match body
-      | Some(form) =>
-          fields: VotePayload = {
-            countryCode: readFormOption(form, "countryCode")
-            code: readFormOption(form, "code")
-            voteType: readFormOption(form, "voteType")
-            voteKind: readFormOption(form, "voteKind")
-            kind: readFormOption(form, "kind")
-          }
-          => normalizePayload(fields)
-      | None => emptyNormalizedPayload
-  )
+  readRequestBody(() => request.formData(), decodeFormPayload)
 
 export readVoteRequestPayload = (request: Request): Effect<NormalizedPayload> =>
   contentType = request.headers.get("content-type")
-    |> Option.fromNullishOr
-    |> getOrElse(() => "")
+    |> fromNullishOrElse("")
   => match contentType |> includes("application/json")
     | true => readJsonBody(request)
     | false => readFormBody(request)

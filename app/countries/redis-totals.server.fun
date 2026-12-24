@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect"
+import { Effect } from "effect"
 import { countryFixtures } from "./fixtures.fun"
 import { logger, type ApplicationLogger } from "../lib/logger.server.fun"
 import { readAllCountryVoteTotals } from "../votes/storage.server.fun"
@@ -19,22 +19,10 @@ export schema CountryVoteTotalsOptions = {
 
 export resolveOptions = (rawOptions: Partial<CountryVoteTotalsOptions> = {}) =>
   options = rawOptions
-  readTotalsOption = options.readTotals |> Option.fromNullishOr
-  readTotals = match readTotalsOption
-    | Some(customReadTotals) => customReadTotals
-    | None => readAllCountryVoteTotals
-  fixturesOption = options.fixtures |> Option.fromNullishOr
-  fixtures = match fixturesOption
-    | Some(f) => f
-    | None => countryFixtures
-  loggerOption = options.logger |> Option.fromNullishOr
-  activeLogger = match loggerOption
-    | Some(l) => l
-    | None => logger
   => {
-    readTotals,
-    fixtures,
-    logger: activeLogger
+    readTotals: options.readTotals |> fromNullishOrElse(readAllCountryVoteTotals),
+    fixtures: options.fixtures |> fromNullishOrElse(countryFixtures),
+    logger: options.logger |> fromNullishOrElse(logger)
   }
 
 export logRedisTotalsError = (err: Unknown, customLogger: LoggerLike | ApplicationLogger = logger) =>
@@ -42,12 +30,9 @@ export logRedisTotalsError = (err: Unknown, customLogger: LoggerLike | Applicati
 
 export mergeCountriesWithVoteTotals = (countries: Array<Country>, totalsByCountry: VoteTotalsByCountry): Array<Country> =>
   countries |> map((country) =>
-    voteTotals = totalsByCountry.get(country.code) |> Option.fromNullishOr
-    totals = match voteTotals
-      | Some(value) => value
-      | None => { countryCode: country.code, likes: 0, dislikes: 0 }
-    updated = { ...country, likes: totals.likes, dislikes: totals.dislikes }
-    => updated
+    totals = totalsByCountry.get(country.code)
+      |> fromNullishOrElse({ countryCode: country.code, likes: 0, dislikes: 0 })
+    => { ...country, likes: totals.likes, dislikes: totals.dislikes }
   )
 
 export createFallbackCountries = (countries: Array<Country>): Array<Country> =>

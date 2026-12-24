@@ -119,7 +119,7 @@ export createApplicationLogger = (options: Partial<CreateApplicationLoggerOption
   }
   => pino(config, opts.stream
     |> Option.fromNullishOr
-    |> Option.getOrUndefined)
+    |> getOrUndefined)
 
 mut defaultApplicationLogger: Option<PinoLogger> = Option.none()
 

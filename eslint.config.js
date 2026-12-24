@@ -8,6 +8,7 @@ export default tseslint.config(
       "build/**",
       ".react-router/**",
       ".funkscript/**",
+      ".funscript/**",
       ".funkscript-cache/**",
       "node_modules/**",
       "**/*.d.ts",

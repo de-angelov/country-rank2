@@ -1,4 +1,5 @@
 import { Effect, Option, Ref, Schema } from "effect"
+import { requireSomeOr } from "funkscript/effect"
 import { env as processEnvironment } from "node:process"
 import { createClient } from "redis"
 
@@ -44,16 +45,13 @@ export resolveRedisUrl = (env: NodeJS.ProcessEnv = processEnvironment) =>
     |> Option.fromNullishOr
     |> getOrElse(() => processEnvironment)
   url = variables[redisUrlEnvVar]
-    |> Option.map((value) => value |> trim)
-  nonEmpty = url |> filter((value) => value.length #! 0)
-  => nonEmpty
+    |> map((value) => value |> trim)
+  => url |> filter((value) => value.length #! 0)
 
 export getRedisConfig = (env: NodeJS.ProcessEnv = processEnvironment, message: String = "REDIS_URL must be set to connect to Redis.") =>
-  url = resolveRedisUrl(env)
-  failureMessage = message
-  => match url
-    | Some(value) => Effect.succeed({ url: value })
-    | None => Effect.fail({ code: "missing_redis_config", message: failureMessage, envVar: redisUrlEnvVar })
+  resolveRedisUrl(env)
+  |> requireSomeOr({ code: "missing_redis_config", message: message, envVar: redisUrlEnvVar })
+  |> map((url) => ({ url: url }))
 
 export createDefaultRedisClient = (config: RedisConfig) =>
   createClient({ url: config.url })
@@ -73,7 +71,7 @@ export createRedisClientProvider = <Client extends RedisConnectableClient>(optio
       _ <- Ref.set(cachedClient, Option.some(client))
       => client
     }
-    |> Effect.mapError(toConnectionError)
+    |> mapError(toConnectionError)
 
   getClient = (config: RedisConfig) =>
     effect {

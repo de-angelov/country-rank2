@@ -1,5 +1,4 @@
 import { createSearchParams } from "react-router"
-import { Option } from "effect"
 
 export updateSearchParam = (previous: URLSearchParams, key: String, value: String): URLSearchParams =>
   next = createSearchParams(previous)
@@ -10,5 +9,4 @@ export updateSearchParam = (previous: URLSearchParams, key: String, value: Strin
 
 export readSearchParam = (params: URLSearchParams, key: String): String =>
   params.get(key)
-  |> Option.fromNullishOr
-  |> getOrElse(() => "")
+  |> fromNullishOrElse("")

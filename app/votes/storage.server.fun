@@ -1,4 +1,5 @@
 import { Array, Effect, Number, Option, Record, Schema } from "effect"
+import { requireOr } from "funkscript/effect"
 import { env as processEnvironment } from "node:process"
 import { createDefaultRedisClient, createRedisClientProvider, getErrorCause, getRedisConfig, redisUrlEnvVar } from "../lib/redis.server.fun"
 import type { RedisConfigurationError, RedisConnectionFailure } from "../lib/redis.server.fun"
@@ -33,9 +34,14 @@ export getRedisVoteStorageConfig = (env: NodeJS.ProcessEnv = processEnvironment)
 
 export validateCountryCode = (countryCode: String) =>
   normalized = countryCode |> trim |> toUpperCase
-  => match RegExp("^[A-Z][A-Z]$").test(normalized)
-    | true => Effect.succeed(normalized)
-    | _ => Effect.fail({ code: "invalid_country_code", message: "Country code must be a two-letter ISO country code.", countryCode: countryCode })
+  => normalized |> requireOr(
+    (code: String) => RegExp("^[A-Z][A-Z]$").test(code),
+    {
+      code: "invalid_country_code"
+      message: "Country code must be a two-letter ISO country code."
+      countryCode: countryCode
+    }
+  )
 
 export voteTotalsKey = (voteKind: VoteKind) =>
   match voteKind
@@ -47,13 +53,10 @@ export createDefaultRedisVoteClient = (config: RedisVoteStorageConfig): RedisVot
 
 export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {}) =>
   opts = options
-  clientFactoryOption = opts.clientFactory |> Option.fromNullishOr
-  clientFactory = match clientFactoryOption
-    | Some(factory) => factory
-    | None => createDefaultRedisVoteClient
+  clientFactory = opts.clientFactory
+    |> fromNullishOrElse(createDefaultRedisVoteClient)
   resolvedEnv = opts.env
-    |> Option.fromNullishOr
-    |> getOrElse(() => processEnvironment)
+    |> fromNullishOrElse(processEnvironment)
   getClient = createRedisClientProvider({
     env: resolvedEnv,
     clientFactory,
@@ -73,7 +76,7 @@ export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {})
 
   parseVoteCount = (rawCount: Option<String>) =>
     rawCount
-    |> map((str) => str |> Number.parse |> getOrElse(() => 0))
+    |> flatMap((str) => str |> Number.parse)
     |> getOrElse(() => 0)
 
   readCountryVoteTotals = (countryCode: String) =>

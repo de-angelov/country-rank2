@@ -1,16 +1,9 @@
-import { Option } from "effect"
 import * as ProgressPrimitive from "@radix-ui/react-progress"
 import { cn } from "../../lib/utils.fun"
 
 export Progress = (props: HtmlProps<"div"> & Partial<{ indicatorClassName: String, value: Number }>) =>
-  valueOption = props.value |> Option.fromNullishOr
-  value = match valueOption
-    | Some(v) => v
-    | None => 0
-  indicatorClassOption = props.indicatorClassName |> Option.fromNullishOr
-  indicatorClass = match indicatorClassOption
-    | Some(cls) => cls
-    | None => ""
+  value = props.value |> fromNullishOrElse(0)
+  indicatorClass = props.indicatorClassName |> fromNullishOrElse("")
   => <ProgressPrimitive.Root
     data-slot="progress"
     className={cn("relative h-4 w-full overflow-hidden rounded-base border-2 border-border bg-secondary-background shadow-shadow", props.className)}

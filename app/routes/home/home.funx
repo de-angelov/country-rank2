@@ -1,4 +1,4 @@
-import { Option, Order } from "effect"
+import { Order } from "effect"
 import { useMemo } from "react"
 import type { ChangeEvent } from "react"
 import type { Country } from "../../countries/country.fun"
@@ -37,12 +37,11 @@ schema HomeProps = Partial<{ countries: Array<Country>, initialSearch: String }>
 
 export Home = (props: HomeProps) =>
   initialSearch = props.initialSearch
-    |> Option.fromNullishOr
+    |> fromNullishOr
     |> useCountrySearch
   { searchInput, setSearchInput, query } = initialSearch
   countries = props.countries
-    |> Option.fromNullishOr
-    |> getOrElse(() => [])
+    |> fromNullishOrElse([])
   sortedCountries = useMemo(() => sortCountriesByDisplayName(countries), [countries])
   displayedCountries = useMemo(() => filterCountriesByName(sortedCountries, query), [sortedCountries, query])
 
