@@ -19,7 +19,7 @@ schema CountryRankingProps = RankingPageProps & {
   sortCountries: CountrySorter
 }
 
-useRankingOrder = (initialOrder: JSOptional<RankingOrder>) =>
+useRankingOrder = (initialOrder: JSNullish<RankingOrder>) =>
   [params, setSearchParams] = useSearchParams()
   orderFromParams = parseRankingOrder(readSearchParam(params, "order"))
   initialValue = initialOrder
