@@ -33,7 +33,7 @@ renderRankedCountry = (country: Country, index: Number, order: RankingOrder, ran
     <CountryCard country={country} className="" includeVoteIconSprite={false} />
   </li>
 
-export RankedCountriesList = ({ ariaLabel, countries, order, rankTone }: SchemaInput<RankedCountriesListProps>) =>
+export RankedCountriesList = ({ ariaLabel, countries, order, rankTone }: RankedCountriesListProps) =>
   rankToneClass = match rankTone
     | "dislike" => "bg-vote-dislike"
     | "like" => "bg-vote-like"

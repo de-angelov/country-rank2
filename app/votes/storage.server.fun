@@ -92,7 +92,7 @@ export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {})
       }
     }
 
-  readAllCountryVoteTotals: () => Effect<VoteTotalsByCountry, RedisVoteStorageError> = () =>
+  readAllCountryVoteTotalsImpl: () => Effect<VoteTotalsByCountry, RedisVoteStorageError> = () =>
     effect {
       client <- getClient()
       likesByCountry <- runRedis(() => client.hGetAll(voteTotalsKey("like")), "Failed to read country vote totals from Redis.")
@@ -109,7 +109,7 @@ export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {})
       => Schema.decodeUnknownSync(Schema.ReadonlyMap(Schema.String, VoteTotals))(Map(entries))
     }
 
-  incrementCountryVoteTotal = (countryCode: String, voteKind: VoteKind) =>
+  incrementCountryVoteTotalImpl = (countryCode: String, voteKind: VoteKind) =>
     effect {
       normalized <- validateCountryCode(countryCode)
       client <- getClient()
@@ -119,9 +119,9 @@ export createRedisVoteStorage = (options: Partial<RedisVoteStorageOptions> = {})
     }
 
   => {
-    readAllCountryVoteTotals: readAllCountryVoteTotals,
+    readAllCountryVoteTotals: readAllCountryVoteTotalsImpl,
     readCountryVoteTotals: readCountryVoteTotals,
-    incrementCountryVoteTotal: incrementCountryVoteTotal
+    incrementCountryVoteTotal: incrementCountryVoteTotalImpl
   }
 
 defaultVoteStorage = createRedisVoteStorage()

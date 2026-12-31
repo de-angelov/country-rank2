@@ -93,7 +93,7 @@ export schema VoteValidationFailure = {
   error: {
     code: String
     message: String
-    fieldErrors: Object
+    fieldErrors: Unknown
   }
 }
 
